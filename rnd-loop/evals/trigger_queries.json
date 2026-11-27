@@ -1,0 +1,12 @@
+[
+  {"query": "R&D tiếp task layout-accuracy, thử giả thuyết H151", "should_trigger": true, "note": "existing task"},
+  {"query": "dự án mới ScanLidar muốn cải thiện độ chính xác SLAM, lập quy trình đo và baseline giúp", "should_trigger": true, "note": "new project, metric type"},
+  {"query": "tool dự đoán phần tử nào sửa được trong Rebro, chuyên gia đã thử 2 file, làm sao chấm tool đúng hay sai lâu dài", "should_trigger": true, "note": "oracle type"},
+  {"query": "tối ưu tốc độ xử lý point cloud 50 triệu điểm mà output không đổi", "should_trigger": true, "note": "perf type"},
+  {"query": "thuật toán align hiện tại đã đủ tốt để đưa vào production chưa", "should_trigger": true, "note": "GO / NO-GO"},
+  {"query": "dự án này đã có EVALUATION.md 27 vòng, đưa vào vòng R&D chung và rút bài học cho dự án khác", "should_trigger": true, "note": "adopt existing evaluation"},
+  {"query": "lịch sử các lần thử của task mesh-texture, cái nào accepted", "should_trigger": true, "note": "history question"},
+  {"query": "màn hình check bị lỗi màu 3D, sửa giúp", "should_trigger": false, "note": "bug fix → quick-fix"},
+  {"query": "viết spec cho tính năng kiểm tra dữ liệu IFC", "should_trigger": false, "note": "→ feature-spec"},
+  {"query": "deploy hub lên server 151", "should_trigger": false, "note": "deploy, not R&D"}
+]

@@ -1,0 +1,50 @@
+# R&D charter for "{{task}}" (type: oracle): a tool predicts a label per item, and people confirmed the real answer.
+# Everything the loop needs to decide "better or not" lives here, so a decision is a diff, not a memory.
+
+[task]
+id = "{{task}}"
+title = ""                 # e.g. "Predict which IFC elements stay editable after import"
+question = ""              # e.g. "Does the tool give every confirmed element its confirmed result?"
+owner = ""
+created = "{{date}}"
+scope = []                 # files the experiments may change (the rules / model), never the oracle
+off_limits = ["rnd/{{task}}/oracle/"]
+
+[run]
+command = "{{eval_cmd}}"
+metrics_file = "rnd/{{task}}/last_metrics.json"
+timeout_s = 3600
+# after = ""
+
+# Who confirmed each answer, when and how. A case without provenance is not evidence.
+[[oracle]]
+case = ""                  # file name in rnd/{{task}}/oracle/ without .json
+confirmed_by = ""          # user / expert / outside system
+date = ""
+how = ""                   # e.g. "opened in Rebro 2025, looked which parts can be edited"
+
+[[metrics]]
+name = "accuracy"
+goal = "max"
+tolerance = 0.0            # oracle cases are exact: any lost item is a regression
+exact = true               # an exact answer, not a noisy measurement (rnd.py check does not ask for a noise tolerance)
+scope = "per_case"
+
+# Confirmed cases must stay fully right. A wrong "ok" (false positive of the good label) is usually worse than a
+# wrong alarm: add a constraint on false_positive when POSITIVE is set in eval.py.
+[[constraints]]
+metric = "accuracy"
+op = ">="
+value = 1.0
+cases = ["*"]
+why = "every answer here was confirmed by a person in the real system"
+
+[report]
+sections = ["Kết luận", "Đáp án và nguồn xác nhận", "Kết quả từng case", "Phần tử sai (nếu có)", "Luật / giả thuyết đang mở", "Giới hạn", "Việc cần người có hệ thống thật thử"]
+evidence = ["oracle provenance", "list of items predicted wrong"]
+audience = ""
+
+# [[hypotheses]]
+# id = "H1"
+# text = ""
+# status = "open"

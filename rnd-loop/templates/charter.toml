@@ -12,14 +12,15 @@ off_limits = []            # what must not change (API contract, other modules, 
 
 [run]
 # Command run from the project root. It MUST write metrics_file in this shape:
-#   {"cases": {"<case>": {"<metric>": number, ...}}, "aggregate": {"<metric>": number}}
-command = ""
+#   {"cases": {"<case>": {"<metric>": number, ...}}, "aggregate": {"<metric>": number}, "invalid": "reason"?}
+# rnd.py passes RND_METRICS_FILE / RND_TASK / RND_ROOT in the environment; rnd/_lib/rnd_eval.py has helpers.
+command = "{{eval_cmd}}"
 metrics_file = "rnd/{{task}}/last_metrics.json"
 timeout_s = 7200
 # after = ""             # optional: run after every recorded run (e.g. regenerate the task status report)
 
-# Metrics compared against the baseline. goal = "max" | "min".
-# tolerance = change smaller than this is noise (neither win nor regression).
+# Metrics compared against the baseline. goal = "max" | "min" | "same" (any change is a regression, e.g. an output hash).
+# tolerance = change smaller than this is noise (neither win nor regression). exact = true for counts / exact answers.
 # scope = "per_case" (every case must not regress) | "aggregate".
 [[metrics]]
 name = ""

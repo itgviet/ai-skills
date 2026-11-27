@@ -106,7 +106,7 @@ function render(t){
       const pts = runs.map(r=>({id:r.id,v:get(r),ok:r.verdict!=="rejected"})).filter(q=>typeof q.v==="number");
       if(!pts.length) continue;
       const last=pts[pts.length-1].v;
-      cells.push(`<div class="spark"><div class="t"><span>${esc(c)} · ${esc(m.name)} (${m.goal==="max"?"↑ tốt":"↓ tốt"})</span><b>${fmt(last)}</b></div>${spark(pts,m.goal)}</div>`);
+      cells.push(`<div class="spark"><div class="t"><span>${esc(c)} · ${esc(m.name)} (${m.goal==="max"?"↑ tốt":m.goal==="same"?"= không đổi":"↓ tốt"})</span><b>${fmt(last)}</b></div>${spark(pts,m.goal)}</div>`);
     }
   }
   h += cells.length? `<div class="grid">${cells.join("")}</div>` : `<p class="empty">Chưa có lượt chạy nào.</p>`;
