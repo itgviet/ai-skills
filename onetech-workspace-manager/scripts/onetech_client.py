@@ -175,15 +175,19 @@ class OneTechClient:
             print("[Warning] Could not sync task update to local store:", e)
 
     # ---- one browser profile, several processes ----
-    # The dashboard engine (localhost:8988) keeps this profile open in a long-lived headless browser. Chrome locks the
-    # cookie store of a profile in use, so a second browser on it reads no login and OneTech answers 401 "Unauthorized":
-    # that is NOT an expired session. Before opening the profile, ask the engine to lend it (it closes its browser and
-    # stays off until we release it or the lease runs out). No engine running = nothing to ask.
-    ENGINE_URL = os.environ.get("ONETECH_ENGINE_URL", "http://127.0.0.1:8988")
+    # The dashboard engine keeps this profile open in a long-lived headless browser. Chrome locks the cookie store of a
+    # profile in use, so a second browser on it reads no login and OneTech answers 401 "Unauthorized": that is NOT an
+    # expired session. Before opening the profile, ask the engine to lend it (it closes its browser and stays off until
+    # we release it or the lease runs out). No engine running = nothing to ask.
+    # The engine now runs inside the 8989 dashboard and is reached only through its /api/legacy bridge; nothing listens
+    # on 8988 then, and asking only there let the CLI open the locked profile and get 401 on every call (27/11/2026).
+    # 8988 stays as the fallback for a standalone engine. ONETECH_ENGINE_URL picks one engine explicitly.
+    ENGINE_URLS = ([os.environ["ONETECH_ENGINE_URL"]] if os.environ.get("ONETECH_ENGINE_URL")
+                   else ["http://127.0.0.1:8989/api/legacy", "http://127.0.0.1:8988"])
 
-    def _engine_post(self, path: str, body: dict, timeout: float):
+    def _engine_post(self, base: str, path: str, body: dict, timeout: float):
         import urllib.request
-        req = urllib.request.Request(self.ENGINE_URL + path, data=json.dumps(body).encode("utf-8"),
+        req = urllib.request.Request(base + path, data=json.dumps(body).encode("utf-8"),
                                      headers={"Content-Type": "application/json"}, method="POST")
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return json.loads(r.read().decode("utf-8") or "{}")
@@ -195,18 +199,21 @@ class OneTechClient:
 
         @contextmanager
         def _lease():
-            leased = False
+            leased_from = None
             if not getattr(self, "_in_engine", False):
-                try:
-                    leased = bool(self._engine_post("/api/onetech/gateway/lease", {"seconds": seconds, "holder": f"pid {os.getpid()}"}, 3.0).get("success"))
-                except Exception:
-                    leased = False          # engine not running (or old engine): nothing to coordinate with
-            try:
-                yield leased
-            finally:
-                if leased:
+                for base in self.ENGINE_URLS:
                     try:
-                        self._engine_post("/api/onetech/gateway/release", {"holder": f"pid {os.getpid()}"}, 5)
+                        if self._engine_post(base, "/api/onetech/gateway/lease", {"seconds": seconds, "holder": f"pid {os.getpid()}"}, 3.0).get("success"):
+                            leased_from = base
+                            break
+                    except Exception:
+                        pass                # engine not there (or old engine): try the next one, none = nothing to coordinate with
+            try:
+                yield leased_from is not None
+            finally:
+                if leased_from:
+                    try:
+                        self._engine_post(leased_from, "/api/onetech/gateway/release", {"holder": f"pid {os.getpid()}"}, 5)
                     except Exception:
                         pass
         return _lease()
