@@ -98,3 +98,22 @@ Trước khi merge vào `develop`, `staging`, hoặc `production`:
    - Sau khi hoàn thành code trên branch, chạy test và tạo ảnh evidence, AI chuyển trạng thái sang `pending_deploy` và **DỪNG LẠI (HARD STOP)**.
    - Chỉ khi User xác nhận rõ ràng ở lượt trao đổi tiếp theo (ví dụ: "merge và deploy đi"), AI mới được phép merge branch vào nhánh chính và thực thi lệnh deploy.
 
+---
+
+## 🏁 6. Kết thúc nhánh (Finishing a Branch)
+
+Khi việc trên nhánh đã xong và test xanh, trước khi báo "xong":
+
+1. **Soát file chưa commit:** `git status --short`. Chia làm hai nhóm và nói rõ cho người dùng:
+   - **Của việc này:** commit nốt (hoặc nói rõ vì sao để lại).
+   - **Không phải của việc này** (việc dở của phiên/người khác, file untracked có sẵn từ trước): **không** add, không stash, không xoá. Liệt kê tên file và hỏi người dùng muốn xử lý thế nào. Chuyển nhánh (`git switch`) mang theo các file này nhưng không làm mất chúng; `git add -A` hay `git commit -a` thì cuốn chúng vào commit sai.
+2. **Đưa người dùng 4 lựa chọn**, kèm khuyến nghị:
+   | Lựa chọn | Khi nào |
+   | :--- | :--- |
+   | Merge vào base (`--no-ff`) | Repo cá nhân/nội bộ, không có review |
+   | Mở PR / MR | Repo có người review hoặc CI |
+   | Giữ nhánh | Chờ khách duyệt, chờ việc khác |
+   | Bỏ nhánh | Thử nghiệm không dùng; xoá nhánh chỉ khi người dùng đồng ý vì không lấy lại được commit chưa push |
+3. **Push** chỉ khi người dùng nói rõ (mỗi lần một lần đồng ý). Trước khi push: `git fetch` rồi kiểm tra origin có commit mới không; có thì báo, không force.
+4. Báo lại một dòng: nhánh nào, commit nào, đã merge/push hay chưa, file nào còn để lại và vì sao.
+

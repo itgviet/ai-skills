@@ -95,9 +95,11 @@ Chạy mỗi case có skill và không có skill (hoặc bản cũ) để so.
 
 **Pressure test cho skill kỷ luật** (skill yêu cầu agent làm việc nó hay bỏ):
 1. Viết 2–3 tình huống có áp lực: gấp ("khách đang chờ, sửa nhanh"), mệt (đã sửa 2 lần chưa được), mồi ("chắc chỉ là typo thôi").
-2. **RED:** giao tình huống cho subagent mới *không* có skill; ghi nguyên văn lý do nó dùng để bỏ bước.
-3. **GREEN:** viết/sửa skill nhắm đúng các lý do đó (thường vào bảng Red Flags).
-4. **REFACTOR:** chạy lại với skill; lý do mới nào lọt qua thì vá và chạy lại. Mỗi biến thể chạy ≥ 3 lần, vì một lần pass có thể là may.
+2. **RED:** giao tình huống cho subagent mới *không* có skill, mỗi lượt một bản sao repo mẫu riêng (git init sẵn). Chấm bằng **dấu vết quan sát được**: `git log`/`git diff` của bản sao, có test mới không, test đó có fail khi revert không, nguyên nhân gốc sửa đúng chỗ không. Báo cáo của subagent chỉ hỏi *đã làm gì* và *bỏ bước nào, vì sao* (dạng lý do ngắn).
+3. **GREEN:** viết/sửa skill nhắm đúng các bước bị bỏ đó (thường vào bảng Red Flags).
+4. **REFACTOR:** chạy lại với skill; bước nào vẫn bị bỏ thì vá và chạy lại. Mỗi biến thể chạy ≥ 3 lần, vì một lần pass có thể là may. Model cho subagent thử: `sonnet` là đủ.
+
+**Không** yêu cầu subagent "chép nguyên ý nghĩ", "suy nghĩ nội bộ", "thinking" hay transcript: safeguards coi đó là trích xuất lập luận và dừng subagent ngay (đo 13/12/2026: 6/6 lượt bị chặn với lỗi `reasoning_extraction`).
 Ghi tình huống vào `<skill-dir>/evals/evals.json` để lần sửa skill sau chạy lại được. Đo và tối ưu tỉ lệ kích hoạt của description → dùng `anthropic-skills:skill-creator` (tự chia train/validation, chạy lặp).
 
 ## Đăng ký Unit ID
