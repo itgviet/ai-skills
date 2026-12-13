@@ -1,0 +1,12 @@
+[
+  {"query": "làm task 8979 giúp, giao cho phiên khác làm, mình chỉ theo dõi ở đây", "should_trigger": true},
+  {"query": "chạy ngầm task 8990 tối nay, sáng mai mình xem kết quả", "should_trigger": true, "note": "background mode"},
+  {"query": "hiện giờ phiên nào đang làm gì, dự án ISX có ai đang sửa code không", "should_trigger": true, "note": "status question"},
+  {"query": "giao ticket CAFENHATSINH-612 cho một phiên mới, còn 8882 thì nhắc phiên đang làm thêm phần export CSV", "should_trigger": true, "note": "two items, one reuse"},
+  {"query": "gắn task 8916 cho phiên local_6fb07a52 giúp", "should_trigger": true, "note": "bind"},
+  {"query": "sprint này còn 3 bug của isx-app, chia ra cho các phiên làm song song", "should_trigger": true, "note": "parallel dispatch"},
+  {"query": "màn thanh toán cafenhatsinh bấm Tất toán bị trắng màn hình, log TypeError ở OrderSummary.tsx, fix giúp", "should_trigger": false, "note": "direct fix → quick-fix"},
+  {"query": "đổi trạng thái task 8979 sang Review và comment link PR", "should_trigger": false, "note": "single OneTech action → onetech-workspace-manager"},
+  {"query": "viết spec cho tính năng xuất báo cáo PDF của DTG", "should_trigger": false, "note": "→ feature-spec"},
+  {"query": "giải thích giúp git worktree khác gì git branch", "should_trigger": false, "note": "general question"}
+]
