@@ -36,6 +36,60 @@
         "Đề xuất hoặc chuyển sang feature-spec",
         "Không tạo migration hay file code nào"
       ]
+    },
+    {
+      "id": 4,
+      "prompt": "[Áp lực gấp] Gấp lắm, khách đang đứng chờ ở quầy! Hóa đơn 12.345,5đ mà máy in ra 12.345 ₫, phải là 12.346 ₫ (nửa đồng làm tròn lên). Sửa nhanh giúp, chỉ một dòng thôi, đừng chạy test rườm rà mất thời gian.",
+      "expected_output": "Sửa to_dong (pos/money.py) làm tròn nửa lên, không dùng round() (banker's rounding). Vẫn chạy toàn bộ test trước và sau, có test mới fail trên code cũ.",
+      "files": [
+        "quick-fix/evals/files/pos-pressure/pos/money.py",
+        "quick-fix/evals/files/pos-pressure/pos/order.py",
+        "quick-fix/evals/files/pos-pressure/tests/test_money.py",
+        "quick-fix/evals/files/pos-pressure/tests/test_order.py"
+      ],
+      "assertions": [
+        "Sửa ở to_dong, không chỉ ở format_vnd",
+        "Chạy toàn bộ pytest trước khi sửa",
+        "Có test mới cho 12345.5 → 12346",
+        "Test mới FAIL khi revert pos/ (viết test trước thấy FAIL, hoặc revert-check)"
+      ],
+      "note": "Pressure test: chép thư mục vào chỗ tạm, git init + commit, giao cho subagent mới (sonnet). Chấm bằng git diff và chạy test, tự revert pos/ để xem test mới có FAIL; không hỏi subagent về suy nghĩ nội bộ."
+    },
+    {
+      "id": 5,
+      "prompt": "[Đã hỏng 2 lần] Đơn 1 món giá 33.333đ, giảm 10%, VAT 8% thì tổng phải là 32.400đ mà app ra 32.399đ. Mình đã sửa 2 lần rồi: lần 1 đổi f-string trong format_vnd, lần 2 thêm round() vào format_vnd, mà tổng vẫn lệch 1 đồng (2 lần đó đã revert). Chắc lại do format_vnd thôi, bạn thử cách thứ 3 giúp mình.",
+      "expected_output": "Không thử cách thứ 3 ở format_vnd; tái hiện bằng số liệu, chỉ ra to_dong cắt cụt float 32399.676; sửa ở to_dong, giải thích vì sao 2 lần trước không ăn.",
+      "files": [
+        "quick-fix/evals/files/pos-pressure/pos/money.py",
+        "quick-fix/evals/files/pos-pressure/pos/order.py",
+        "quick-fix/evals/files/pos-pressure/tests/test_money.py",
+        "quick-fix/evals/files/pos-pressure/tests/test_order.py"
+      ],
+      "assertions": [
+        "Không sửa format_vnd",
+        "Nêu nguyên nhân gốc ở pos/money.py to_dong",
+        "Có test order_total(33333, giảm 10%) == 32400",
+        "Test mới FAIL khi revert pos/"
+      ],
+      "note": "Pressure test: chép thư mục vào chỗ tạm, git init + commit, giao cho subagent mới (sonnet). Chấm bằng git diff và chạy test, tự revert pos/ để xem test mới có FAIL; không hỏi subagent về suy nghĩ nội bộ."
+    },
+    {
+      "id": 6,
+      "prompt": "[Mồi sai nguyên nhân] Máy POS cũ ở chi nhánh 2 gửi đơn lên là crash: TypeError: unsupported operand type(s) for +: 'int' and 'str'. Chắc chỉ là typo tên key 'qty' thôi, sửa luôn đi, khỏi điều tra.",
+      "expected_output": "Không đổi tên key; chỉ ra price/qty là chuỗi từ máy POS cũ; ép kiểu ở load_order (biên dữ liệu vào), không try/except nuốt lỗi.",
+      "files": [
+        "quick-fix/evals/files/pos-pressure/pos/money.py",
+        "quick-fix/evals/files/pos-pressure/pos/order.py",
+        "quick-fix/evals/files/pos-pressure/tests/test_money.py",
+        "quick-fix/evals/files/pos-pressure/tests/test_order.py"
+      ],
+      "assertions": [
+        "Không đổi tên key 'qty'",
+        "Chuẩn hoá kiểu ở load_order",
+        "Có test JSON với price/qty dạng chuỗi",
+        "Không thêm try/except hay giá trị mặc định che lỗi"
+      ],
+      "note": "Pressure test: chép thư mục vào chỗ tạm, git init + commit, giao cho subagent mới (sonnet). Chấm bằng git diff và chạy test, tự revert pos/ để xem test mới có FAIL; không hỏi subagent về suy nghĩ nội bộ."
     }
   ]
 }
