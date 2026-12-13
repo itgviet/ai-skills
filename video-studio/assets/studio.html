@@ -1,0 +1,1094 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Video Studio Pro — Review, Timeline &amp; Export Gate</title>
+<style>
+  :root {
+    --bg: #0e1118; --panel: #161b26; --panel2: #1d2433; --border: #2a3347;
+    --text: #e6edf7; --muted: #8b98b2; --accent: #3b82f6; --accent2: #2563eb;
+    --green: #10b981; --amber: #f59e0b; --red: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.45 system-ui, -apple-system, Segoe UI, sans-serif; background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+  header { display: flex; align-items: center; gap: 8px; padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--border); flex-shrink: 0; flex-wrap: wrap; }
+  header h1 { font-size: 14px; margin: 0; font-weight: 700; letter-spacing: .2px; }
+  select, input, textarea { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; font: inherit; }
+  select:focus, input:focus, textarea:focus { outline: 1px solid var(--accent); border-color: var(--accent); }
+  button { background: var(--panel2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 5px 10px; font: inherit; font-weight: 600; cursor: pointer; }
+  button:hover:not(:disabled) { border-color: #465575; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover:not(:disabled) { background: var(--accent2); }
+  button.success { background: #065f46; border-color: var(--green); color: #d1fae5; }
+  button.danger { background: #7f1d1d; border-color: var(--red); color: #fee2e2; }
+  button.active-tool { background: rgba(245,158,11,.22); border-color: var(--amber); color: #fcd34d; }
+  .spacer { flex: 1; }
+  .pill { font-size: 11px; padding: 2px 7px; border-radius: 99px; font-weight: 600; }
+  .pill.Real { background: rgba(16,185,129,.18); color: #34d399; }
+  .pill.Mixed { background: rgba(245,158,11,.18); color: #fbbf24; }
+  .pill.Mockup { background: rgba(139,152,178,.18); color: #cbd5e1; }
+  .rev-badge { font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 99px; }
+  .rev-badge.approved { background: rgba(16,185,129,.22); color: #34d399; }
+  .rev-badge.rejected { background: rgba(239,68,68,.22); color: #fca5a5; }
+  .rev-badge.pending { background: rgba(139,152,178,.14); color: var(--muted); }
+  .main { display: grid; grid-template-columns: 250px 1fr 395px; flex: 1; min-height: 0; }
+  .sidebar { background: var(--panel); border-right: 1px solid var(--border); overflow-y: auto; padding: 8px; }
+  .scene-item { padding: 8px 10px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; margin-bottom: 4px; }
+  .scene-item:hover { background: var(--panel2); }
+  .scene-item.active { background: rgba(59,130,246,.15); border-color: var(--accent); }
+  .scene-head { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+  .scene-id { font-weight: 700; font-family: ui-monospace, Consolas, monospace; }
+  .scene-telop { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .center { display: flex; flex-direction: column; min-width: 0; background: #090b10; }
+  .tabs { display: flex; gap: 4px; padding: 6px 10px; background: var(--panel); border-bottom: 1px solid var(--border); align-items: center; flex-shrink: 0; flex-wrap: nowrap; }
+  .tab { padding: 4px 8px; border-radius: 6px; cursor: pointer; color: var(--muted); font-weight: 600; font-size: 12px; white-space: nowrap; transition: background .15s, color .15s; }
+  .tab.active { background: var(--panel2); color: var(--text); }
+  .tc { font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: #93c5fd; padding: 0 6px; white-space: nowrap; }
+  .stage { flex: 1; display: flex; align-items: center; justify-content: center; padding: 10px; position: relative; min-height: 0; overflow: hidden; }
+  .preview-box { position: relative; max-width: 100%; max-height: 100%; display: inline-flex; align-items: center; justify-content: center; background: #000; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); user-select: none; }
+  .preview-box.draw-mode { cursor: crosshair; }
+  .preview-box video, .preview-box img, .preview-box canvas { max-width: 100%; max-height: calc(100vh - 365px); display: block; }
+  .center:fullscreen, .center.is-fullscreen { position: fixed; inset: 0; z-index: 9999; background: var(--bg); display: flex; flex-direction: column; width: 100vw; height: 100vh; overflow: hidden; }
+  .center:fullscreen .stage, .center.is-fullscreen .stage { flex: 1; min-height: 0; padding: 6px 10px; }
+  .center:fullscreen .preview-box, .center.is-fullscreen .preview-box { max-width: 100%; max-height: 100%; min-height: 0; }
+  .center:fullscreen .preview-box video,
+  .center:fullscreen .preview-box img,
+  .center:fullscreen .preview-box canvas,
+  .center.is-fullscreen .preview-box video,
+  .center.is-fullscreen .preview-box img,
+  .center.is-fullscreen .preview-box canvas { max-width: 100%; max-height: calc(100vh - 275px); width: auto; height: auto; }
+  .blur-overlay { position: absolute; inset: 0; pointer-events: none; }
+  .blur-rect { position: absolute; border: 2px dashed #f59e0b; background: rgba(245,158,11,.22); color: #fef3c7; font-size: 10px; font-weight: 700; padding: 1px 4px; }
+  .hud-telop { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); background: rgba(15,23,42,.82); color: #fff; padding: 4px 14px; border-radius: 6px; font-size: 13px; font-weight: 600; pointer-events: none; max-width: 82%; text-align: center; }
+  .hud-sec { position: absolute; top: 10px; left: 10px; background: rgba(30,45,110,.9); color: #fff; padding: 3px 9px; border-radius: 5px; font-size: 11px; font-weight: 700; pointer-events: none; }
+  .hud-sub { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,.78); color: #fff; padding: 4px 12px; border-radius: 5px; font-size: 12px; pointer-events: none; max-width: 88%; text-align: center; }
+  .timeline-bar { display: flex; align-items: center; gap: 10px; padding: 4px 12px; background: #131824; border-top: 1px solid var(--border); font-size: 11px; color: var(--muted); }
+  .timeline-wrap { background: #10141e; border-top: 1px solid var(--border); padding: 6px 12px 8px; flex-shrink: 0; overflow-x: auto; }
+  .tl-inner { position: relative; min-width: 100%; padding-right: 24px; }
+  .tl-ruler { height: 20px; position: relative; border-bottom: 1px solid var(--border); font-size: 10px; color: var(--muted); cursor: pointer; }
+  .tl-tick { position: absolute; top: 0; bottom: 0; border-left: 1px solid #2a3347; padding-left: 3px; }
+  .tl-track { display: flex; height: 26px; position: relative; margin-top: 4px; background: #0b0e14; border-radius: 4px; overflow: hidden; }
+  .tl-block { position: absolute; top: 2px; bottom: 2px; border-radius: 4px; padding: 0 6px; font-size: 11px; font-weight: 600; display: flex; align-items: center; overflow: hidden; white-space: nowrap; cursor: pointer; border: 1px solid rgba(255,255,255,.12); }
+  .tl-block.Real { background: rgba(16,185,129,.25); color: #6ee7b7; }
+  .tl-block.Mixed { background: rgba(245,158,11,.25); color: #fcd34d; }
+  .tl-block.Mockup { background: rgba(100,116,139,.25); color: #cbd5e1; }
+  .tl-block.active { outline: 2px solid var(--accent); z-index: 2; }
+  .tl-telop { background: rgba(59,130,246,.2); color: #93c5fd; font-weight: 400; }
+  .tl-blur-mark { background: rgba(245,158,11,.32); color: #fde68a; font-size: 10px; }
+  .tl-playhead { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--red); pointer-events: none; z-index: 10; }
+  .logs { height: 64px; background: #0b0e14; border-top: 1px solid var(--border); padding: 6px 12px; font: 11px/1.35 ui-monospace, Consolas, monospace; overflow-y: auto; color: #9ca3af; white-space: pre-wrap; flex-shrink: 0; }
+  .inspector { background: var(--panel); border-left: 1px solid var(--border); overflow-y: auto; padding: 12px; }
+  .field { margin-bottom: 9px; }
+  .field label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 3px; font-weight: 600; text-transform: uppercase; letter-spacing: .4px; }
+  .field input, .field textarea, .field select { width: 100%; }
+  .review-box { background: var(--panel2); border: 1px solid var(--border); border-radius: 8px; padding: 9px; margin-bottom: 10px; }
+  .seg-card { background: var(--panel2); border: 1px solid var(--border); border-radius: 8px; padding: 9px; margin-bottom: 9px; }
+  .seg-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 7px; }
+  .blur-row { display: grid; grid-template-columns: repeat(6, 1fr) 24px; gap: 4px; margin-bottom: 4px; align-items: center; }
+  .blur-row input { padding: 4px; font-size: 11px; text-align: center; }
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.65); display: none; align-items: center; justify-content: center; z-index: 50; }
+  .modal-bg.open { display: flex; }
+  .modal { width: min(860px, 92vw); max-height: 85vh; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; display: flex; flex-direction: column; overflow: hidden; }
+  .modal-head { display: flex; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+  .modal-body { padding: 16px; overflow-y: auto; }
+  .ver-row { display: flex; align-items: center; gap: 10px; padding: 10px; background: var(--panel2); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; }
+  pre.diff { background: #090b10; border: 1px solid var(--border); padding: 10px; border-radius: 6px; overflow-x: auto; font: 12px/1.4 ui-monospace, Consolas, monospace; }
+  .toast { position: fixed; bottom: 16px; right: 16px; background: var(--panel2); border: 1px solid var(--accent); padding: 10px 14px; border-radius: 8px; font-weight: 600; display: none; z-index: 90; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Video Studio</h1>
+  <select id="videoSelect"></select>
+  <button id="btnNewVideo" title="Tạo video mới">+ Video</button>
+  <span id="reviewSummary" class="rev-badge pending">Duyệt: 0/0</span>
+  <button id="btnApproveAll" style="font-size:12px">Duyệt hết</button>
+  <button id="btnResetReview" style="font-size:12px;display:none" title="Đặt lại trạng thái duyệt về 0">Reset</button>
+  <div class="spacer"></div>
+  <button id="btnTTS" title="Sinh audio thuyết minh &amp; timings.json">Tạo TTS</button>
+  <button id="btnSave" class="primary" title="Ctrl+S">Lưu nháp</button>
+  <button id="btnRenderScene">Render cảnh</button>
+  <button id="btnVersions">Lịch sử (<span id="verCount">0</span>)</button>
+  <button id="btnExport" class="success" disabled title="Cần duyệt đạt tất cả cảnh trước khi xuất video">Xuất Video</button>
+</header>
+
+<div class="main">
+  <aside class="sidebar" id="sceneList"></aside>
+
+  <section class="center" id="centerPane">
+    <div class="tabs">
+      <div class="tab active" data-mode="scene">Cảnh</div>
+      <div class="tab" data-mode="review">Timeline</div>
+      <div class="tab" data-mode="final">Bản G5</div>
+      <span class="tc" id="timecode">00:00.0 / 00:00.0</span>
+      <button id="btnPlayReview" style="display:none;min-width:96px;padding:4px 8px;font-size:12px;white-space:nowrap">▶ Play</button>
+      <button id="btnMute" style="padding:4px 7px;font-size:12px" title="Tắt/Bật tiếng (M)">🔊</button>
+      <button onclick="stepScene(-1)" style="padding:4px 7px;font-size:12px" title="Cảnh trước (←)">◀</button>
+      <button onclick="stepScene(1)" style="padding:4px 7px;font-size:12px" title="Cảnh sau (→)">▶</button>
+      <div class="spacer"></div>
+      <button id="btnDrawBlur" style="padding:4px 8px;font-size:12px;white-space:nowrap" title="Phím B">+ Blur</button>
+      <label style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap">
+        <input type="checkbox" id="toggleBlur" checked> Blur
+      </label>
+      <button id="btnFullscreen" style="padding:4px 8px;font-size:12px;white-space:nowrap" title="Toàn màn hình (F)">⛶</button>
+    </div>
+    <div class="stage" id="stage"></div>
+    <div class="timeline-bar">
+      <strong>TIMELINE</strong>
+      <span>Zoom:</span>
+      <input type="range" id="tlZoom" min="100" max="400" value="100" style="width:90px;padding:0">
+      <span id="tlZoomVal">1.0×</span>
+      <div class="spacer"></div>
+      <span style="font-size:11px">Phím tắt: Space / K (Play/Pause) · ←/→ (Đổi cảnh) · B (Vẽ Blur) · F (Fullscreen) · Ctrl+S (Lưu)</span>
+    </div>
+    <div class="timeline-wrap" id="timeline"></div>
+    <div class="logs" id="logs">Sẵn sàng. Hãy review từng cảnh (✓ Đạt / ✗ Cần sửa) trước khi bấm Xuất Video.</div>
+  </section>
+
+  <aside class="inspector" id="inspector"></aside>
+</div>
+
+<div class="modal-bg" id="verModal">
+  <div class="modal">
+    <div class="modal-head">
+      <strong style="font-size:14px">Quản lý Version</strong>
+      <div class="spacer"></div>
+      <button onclick="closeModal('verModal')">Đóng</button>
+    </div>
+    <div class="modal-body" id="verBody"></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="exportModal">
+  <div class="modal" style="width:min(540px,92vw)">
+    <div class="modal-head">
+      <strong style="font-size:14px">Xuất Video (Đã qua Review)</strong>
+      <div class="spacer"></div>
+      <button onclick="closeModal('exportModal')">Đóng</button>
+    </div>
+    <div class="modal-body" id="exportBody"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+let state = { videos: [], vid: null, data: null, activeSid: null, mode: 'scene', drawBlur: false, muted: false, playhead: 0, zoom: 100, undoStack: [] };
+
+const $ = id => document.getElementById(id);
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 2600); }
+function log(msg) { const el = $('logs'); el.textContent += '\n' + msg; el.scrollTop = el.scrollHeight; }
+function fmtTC(s) { const m = Math.floor(s / 60), r = (s % 60).toFixed(1).padStart(4, '0'); return `${String(m).padStart(2, '0')}:${r}`; }
+async function api(url, opts) { const r = await fetch(url, opts); const j = await r.json(); if (!r.ok) throw new Error(j.error || r.statusText); return j; }
+function closeModal(id) { $(id).classList.remove('open'); }
+
+function syncUrl() {
+  const p = new URLSearchParams();
+  if (state.vid) p.set('video', state.vid);
+  if (state.activeSid) p.set('scene', state.activeSid);
+  if (state.mode && state.mode !== 'scene') p.set('mode', state.mode);
+  const qs = p.toString();
+  history.replaceState(null, '', qs ? `?${qs}` : location.pathname);
+}
+
+async function init(selectVid) {
+  const q = new URLSearchParams(location.search);
+  if (!selectVid && q.get('video')) selectVid = q.get('video');
+  if (q.get('scene')) state.activeSid = q.get('scene');
+  const qMode = q.get('mode');
+  if (qMode && ['scene', 'review', 'final'].includes(qMode)) {
+    state.mode = qMode;
+    document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x.dataset.mode === qMode));
+  }
+  const res = await api('/api/videos');
+  state.videos = res.videos;
+  const sel = $('videoSelect');
+  sel.innerHTML = res.videos.map(v => `<option value="${v.id}">${v.number ? v.number + '. ' : ''}${v.id} — ${v.title_ja}</option>`).join('');
+  sel.onchange = () => { state.activeSid = null; loadVideo(sel.value); };
+  const target = (selectVid && res.videos.some(v => v.id === selectVid)) ? selectVid : res.videos[0]?.id;
+  if (target) { sel.value = target; await loadVideo(target); }
+}
+
+async function loadVideo(vid) {
+  stopReviewPlay();
+  state.vid = vid;
+  state.data = await api(`/api/video?id=${encodeURIComponent(vid)}`);
+  $('verCount').textContent = state.data.versions.length;
+  if (!state.activeSid || !state.data.scenes.find(s => s.id === state.activeSid)) {
+    state.activeSid = state.data.scenes[0]?.id || null;
+  }
+  const curSc = currentScene();
+  if (curSc) state.playhead = curSc.start;
+  syncUrl();
+  updateReviewGate();
+  updateTC();
+  renderSceneList();
+  renderStage();
+  renderTimeline();
+  renderInspector();
+}
+
+function getRev(sid) { return (state.data?.reviews || {})[sid] || { status: 'pending', note: '' }; }
+
+function updateReviewGate() {
+  const scs = state.data?.scenes || [];
+  const ok = scs.filter(s => getRev(s.id).status === 'approved').length;
+  const bad = scs.filter(s => getRev(s.id).status === 'rejected').length;
+  const badge = $('reviewSummary');
+  badge.textContent = `Duyệt: ${ok}/${scs.length}` + (bad ? ` (${bad} cần sửa)` : '');
+  badge.className = 'rev-badge ' + (ok === scs.length && scs.length ? 'approved' : (bad ? 'rejected' : 'pending'));
+  const btn = $('btnExport');
+  const unlocked = scs.length > 0 && ok === scs.length;
+  btn.disabled = !unlocked;
+  btn.title = unlocked ? 'Tất cả cảnh đã đạt — bấm để xuất video' : `Còn ${scs.length - ok} cảnh chưa duyệt Đạt`;
+  $('btnResetReview').style.display = (ok > 0 || bad > 0) ? 'inline-block' : 'none';
+}
+
+function totalDuration() { const scs = state.data?.scenes || []; return scs.length ? scs[scs.length - 1].end : 1; }
+function updateTC() { $('timecode').textContent = `${fmtTC(state.playhead)} / ${fmtTC(totalDuration())}`; }
+function currentScene() { return state.data.scenes.find(s => s.id === state.activeSid); }
+
+function renderSceneList() {
+  $('sceneList').innerHTML = state.data.scenes.map(s => {
+    const rv = getRev(s.id);
+    const mark = rv.status === 'approved' ? '✓' : (rv.status === 'rejected' ? '✗' : '•');
+    return `<div class="scene-item ${s.id === state.activeSid ? 'active' : ''}" data-sid="${s.id}" onclick="selectScene('${s.id}')">
+      <div class="scene-head">
+        <span class="scene-id">${s.id}</span>
+        <span class="pill ${s.status}">${s.status}</span>
+        <span class="rev-badge ${rv.status}">${mark}</span>
+        <span class="spacer"></span>
+        <span style="font-size:11px;color:var(--muted)">${s.duration.toFixed(1)}s</span>
+      </div>
+      <div class="scene-telop">${esc(s.telop || s.section || '(không có telop)')}</div>
+    </div>`;
+  }).join('');
+}
+
+function selectScene(sid) {
+  state.activeSid = sid;
+  const sc = currentScene();
+  if (sc && !playingReview) state.playhead = sc.start;
+  updateTC();
+  document.querySelectorAll('.scene-item').forEach(el => {
+    const on = el.dataset.sid === sid;
+    el.classList.toggle('active', on);
+    if (on) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
+  document.querySelectorAll('.tl-block[data-sid]').forEach(el => el.classList.toggle('active', el.dataset.sid === sid));
+  const ph = document.querySelector('.tl-playhead'), total = totalDuration();
+  if (ph && total > 0) ph.style.left = `${(state.playhead / total) * 100}%`;
+  syncUrl();
+  renderStage();
+  renderInspector();
+}
+
+function stepScene(delta) {
+  const scs = state.data?.scenes || [];
+  const idx = scs.findIndex(s => s.id === state.activeSid);
+  if (idx >= 0 && scs[idx + delta]) selectScene(scs[idx + delta].id);
+}
+
+function renderStage() {
+  const st = $('stage');
+  $('btnPlayReview').style.display = state.mode === 'review' ? 'inline-block' : 'none';
+  if (state.mode === 'final') {
+    if (state.data.final.exists) {
+      st.innerHTML = `<div class="preview-box"><video id="finalVid" src="${state.data.final.url}" controls></video></div>`;
+      const v = $('finalVid');
+      v.currentTime = state.playhead || 0;
+      v.ontimeupdate = () => {
+        state.playhead = v.currentTime; updateTC();
+        const ph = document.querySelector('.tl-playhead'), total = totalDuration();
+        if (ph && total > 0) ph.style.left = `${(v.currentTime / total) * 100}%`;
+      };
+    } else {
+      st.innerHTML = `<div style="color:var(--muted)">Chưa có bản dựng G5. Bấm "Xuất Video" sau khi duyệt đủ cảnh.</div>`;
+    }
+    return;
+  }
+
+  const sc = currentScene();
+  if (state.mode === 'review') {
+    st.innerHTML = `<div class="preview-box"><canvas id="reviewCv" width="1920" height="1080"></canvas></div>`;
+    drawReviewFrame(state.playhead);
+    return;
+  }
+  if (!sc || !sc.preview) {
+    st.innerHTML = `<div style="color:var(--muted)">Cảnh ${sc?.id || ''} chưa có preview. Hãy tải lên clip/ảnh ở cột phải.</div>`;
+    return;
+  }
+  const media = sc.preview.type === 'video'
+    ? `<video id="sceneVid" src="${sc.preview.url}" ${state.drawBlur ? '' : 'controls'} muted playsinline></video>`
+    : `<img src="${sc.preview.url}" draggable="false">`;
+  let blurs = '', bNum = 1;
+  if ($('toggleBlur').checked) {
+    for (const seg of sc.segments) {
+      for (const b of (seg.blur || [])) {
+        blurs += `<div class="blur-rect" style="left:${b[0]*100}%;top:${b[1]*100}%;width:${b[2]*100}%;height:${b[3]*100}%">BLUR #${bNum++}</div>`;
+      }
+    }
+  }
+  st.innerHTML = `<div class="preview-box ${state.drawBlur ? 'draw-mode' : ''}" id="previewBox">${media}<div class="blur-overlay" id="blurOverlay">${blurs}</div></div>`;
+  if (state.drawBlur) attachBlurDraw();
+}
+
+const mediaCache = {};
+const audioEl = new Audio();
+const blurCv = document.createElement('canvas');
+const blurCtx = blurCv.getContext('2d');
+let activeAudioSid = null;
+let activeVideoUrl = null;
+let rafId = null, lastTs = 0, lastFrameIdx = -1, playingReview = false;
+
+function getMediaEl(preview) {
+  if (!preview) return null;
+  if (mediaCache[preview.url]) return mediaCache[preview.url];
+  if (preview.type === 'video') {
+    const v = document.createElement('video');
+    v.src = preview.url; v.muted = true; v.playsInline = true; v.preload = 'auto';
+    v.onloadeddata = () => { if (state.mode === 'review' && !playingReview) drawReviewFrame(state.playhead); };
+    v.onseeked = () => { if (state.mode === 'review' && !playingReview) drawReviewFrame(state.playhead); };
+    mediaCache[preview.url] = { type: 'video', el: v };
+  } else {
+    const im = new Image();
+    im.src = preview.url;
+    im.onload = () => { if (state.mode === 'review' && !playingReview) drawReviewFrame(state.playhead); };
+    mediaCache[preview.url] = { type: 'image', el: im };
+  }
+  return mediaCache[preview.url];
+}
+
+function fastBlurRegion(ctx, el, nw, nh, dx, dy, dw, dh, bx, by, bw, bh) {
+  const sx = Math.max(0, bx * nw), sy = Math.max(0, by * nh);
+  const sw = Math.max(2, bw * nw), sh = Math.max(2, bh * nh);
+  const pw = Math.max(4, Math.round(bw * 32)), ph = Math.max(4, Math.round(bh * 18));
+  blurCv.width = pw; blurCv.height = ph;
+  blurCtx.imageSmoothingEnabled = true;
+  blurCtx.drawImage(el, sx, sy, sw, sh, 0, 0, pw, ph);
+  ctx.save();
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(blurCv, 0, 0, pw, ph, dx + bx * dw, dy + by * dh, bw * dw, bh * dh);
+  ctx.restore();
+}
+
+function getWrappedSub(ctx, sc, maxW) {
+  const sub = sc.sub || sc.ja || sc.vi || '';
+  if (!sub) return [];
+  if (sc._subSrc === sub && sc._subLines) return sc._subLines;
+  ctx.font = '500 30px system-ui, sans-serif';
+  const lines = [];
+  let cur = '';
+  for (const ch of sub) {
+    if (ctx.measureText(cur + ch).width > maxW && cur.length > 0) {
+      lines.push(cur); cur = ch;
+      if (lines.length === 2) break;
+    } else cur += ch;
+  }
+  if (cur && lines.length < 2) lines.push(cur);
+  sc._subSrc = sub; sc._subLines = lines;
+  return lines;
+}
+
+function drawSegmentVisual(ctx, sc, segObj, segLocalT, segDur, W, H, extraAlpha) {
+  const segPreview = (segObj && segObj.preview) || sc.preview;
+  const segBlurs = segObj ? (segObj.blur || []) : (sc.segments[0]?.blur || []);
+  const activeKind = segObj ? (segObj.kind || '') : ((sc.segments[0]?.kind) || (sc.source === 'cms' ? 'web' : (sc.source === 'iphone' || sc.source === 'app-sim' ? 'phone' : '')));
+  const isBakedFrame = Boolean(segPreview && segPreview.url.includes('frames-anim'));
+  const fx = (segObj && segObj.effects) || {};
+  const fadeIn = Number(fx.fade_in || 0);
+  const fadeOut = Number(fx.fade_out || 0);
+  let fgAlpha = extraAlpha;
+  if (fadeIn > 0 && segLocalT < fadeIn) fgAlpha *= Math.max(0, Math.min(1, segLocalT / fadeIn));
+  if (fadeOut > 0 && segLocalT > segDur - fadeOut) fgAlpha *= Math.max(0, Math.min(1, (segDur - segLocalT) / fadeOut));
+
+  const m = getMediaEl(segPreview);
+  let dx = 0, dy = 0, dw = W, dh = H;
+  if (m) {
+    const el = m.el;
+    const nw = m.type === 'video' ? (el.videoWidth || W) : (el.naturalWidth || W);
+    const nh = m.type === 'video' ? (el.videoHeight || H) : (el.naturalHeight || H);
+    if (m.type === 'video') {
+      const dur = el.duration || segDur || sc.duration;
+      const target = Math.min(Math.max(0, dur - 0.05), segLocalT);
+      if (playingReview) {
+        if (segLocalT < dur - 0.08 && el.paused && el.readyState >= 2) el.play().catch(() => {});
+        else if (segLocalT >= dur - 0.08 && !el.paused) el.pause();
+      } else if (Math.abs(el.currentTime - target) > 0.1 && el.readyState >= 2) {
+        el.currentTime = target;
+      }
+    }
+    ctx.save();
+    ctx.globalAlpha = fgAlpha;
+    if (isBakedFrame) {
+      dx = 0; dy = 0; dw = W; dh = H;
+    } else if (activeKind === 'web') {
+      const bx = 240, by = 132, bw = 1440, barH = 36, bh = 740;
+      ctx.save();
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.roundRect(bx - 3, by - 3, bw + 6, bh + barH + 6, 16); ctx.fill(); ctx.stroke();
+      ['#ef4444', '#f59e0b', '#22c55e'].forEach((c, i) => {
+        ctx.fillStyle = c; ctx.beginPath(); ctx.arc(bx + 20 + i * 18, by + barH / 2, 5.5, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath(); ctx.roundRect(bx + 520, by + 6, 400, 24, 12); ctx.fill();
+      ctx.fillStyle = '#94a3b8'; ctx.font = '500 13px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('insightscanx.com', bx + 720, by + barH / 2);
+      ctx.restore();
+      dx = bx; dy = by + barH; dw = bw; dh = bh;
+    } else if (activeKind === 'phone') {
+      const ph = 774, pw = 356, px = (W - pw) / 2, py = 134;
+      ctx.save();
+      ctx.fillStyle = '#080a12';
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.roundRect(px - 10, py - 10, pw + 20, ph + 20, 34); ctx.fill(); ctx.stroke();
+      ctx.restore();
+      dx = px; dy = py; dw = pw; dh = ph;
+    } else {
+      const maxH = H - 140;
+      const scale = Math.min(W / nw, maxH / nh);
+      dw = nw * scale; dh = nh * scale;
+      dx = (W - dw) / 2; dy = 92 + (maxH - dh) / 2;
+    }
+    if (nw > 0 && nh > 0 && (m.type === 'image' || el.readyState >= 2)) {
+      ctx.save();
+      if (!isBakedFrame && (activeKind === 'web' || activeKind === 'phone')) {
+        ctx.beginPath();
+        ctx.roundRect(dx, dy, dw, dh, activeKind === 'phone' ? 24 : 8);
+        ctx.clip();
+      }
+      ctx.drawImage(el, 0, 0, nw, nh, dx, dy, dw, dh);
+      if ($('toggleBlur').checked) {
+        for (const b of segBlurs) {
+          const [bx, by, bw, bh, bf = 0, bt = 999] = b;
+          if (segLocalT >= bf && segLocalT <= bt) fastBlurRegion(ctx, el, nw, nh, dx, dy, dw, dh, bx, by, bw, bh);
+        }
+      }
+      for (const hl of (segObj && segObj.highlight) || []) {
+        const [hx, hy, hw, hh, hf = 0, ht = 999] = hl;
+        if (segLocalT >= hf && segLocalT <= ht) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(245,158,11,0.92)';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.roundRect(dx + hx * dw, dy + hy * dh, hw * dw, hh * dh, 6);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+  return { isBakedFrame, activeKind, fx };
+}
+
+function drawReviewFrame(t) {
+  const cv = $('reviewCv');
+  if (!cv) return;
+  const ctx = cv.getContext('2d'), W = 1920, H = 1080;
+  ctx.fillStyle = '#1f2638';
+  ctx.fillRect(0, 0, W, H);
+
+  const scs = state.data.scenes;
+  let scIdx = !playingReview
+    ? scs.findIndex(s => s.id === state.activeSid)
+    : scs.findIndex(s => t >= s.start && t < s.end);
+  if (scIdx < 0) scIdx = Math.max(0, scs.findLastIndex ? scs.findLastIndex(s => t >= s.start) : 0);
+  const sc = scs[scIdx];
+  if (!sc) return;
+  const localT = Math.max(0, t - sc.start);
+
+  if (scIdx >= 0 && scIdx + 1 < scs.length) {
+    (scs[scIdx + 1].seg_previews || []).forEach(sp => sp.preview && getMediaEl(sp.preview));
+  }
+
+  if (playingReview && !state.muted && sc.tts_url && activeAudioSid !== sc.id) {
+    activeAudioSid = sc.id;
+    audioEl.src = sc.tts_url;
+    audioEl.currentTime = Math.min(localT, 0.2);
+    audioEl.play().catch(() => {});
+  }
+
+  const spList = sc.seg_previews || [];
+  const activeIdx = Math.max(0, spList.findIndex(sp => localT >= sp.t0 && localT < sp.t1));
+  const activeSeg = spList[activeIdx] || spList[spList.length - 1];
+  const segPreview = (activeSeg && activeSeg.preview) || sc.preview;
+  const segLocalT = activeSeg ? Math.max(0, localT - activeSeg.t0) : localT;
+  const segDur = activeSeg ? Math.max(0.1, activeSeg.t1 - activeSeg.t0) : sc.duration;
+  const showTelop = activeSeg ? activeSeg.telop !== false : true;
+
+  const m = getMediaEl(segPreview);
+  if (m && m.type === 'video') {
+    if (activeVideoUrl !== segPreview.url) {
+      if (activeVideoUrl && mediaCache[activeVideoUrl]?.type === 'video') mediaCache[activeVideoUrl].el.pause();
+      activeVideoUrl = segPreview.url;
+      if (m.el.readyState >= 1) m.el.currentTime = Math.min((m.el.duration || segDur) - 0.05, segLocalT);
+    }
+  } else if (activeVideoUrl) {
+    if (mediaCache[activeVideoUrl]?.type === 'video') mediaCache[activeVideoUrl].el.pause();
+    activeVideoUrl = null;
+  }
+
+  const fx = (activeSeg && activeSeg.effects) || {};
+  const cf = Number(fx.crossfade || 0);
+  const nextSeg = activeIdx + 1 < spList.length ? spList[activeIdx + 1] : null;
+  const inCrossfade = Boolean(cf > 0 && nextSeg && segLocalT >= segDur - cf);
+  const cfAlpha = inCrossfade ? Math.max(0, Math.min(1, (segLocalT - (segDur - cf)) / cf)) : 0;
+
+  const vis = drawSegmentVisual(ctx, sc, activeSeg, segLocalT, segDur, W, H, inCrossfade ? (1 - cfAlpha) : 1);
+  if (inCrossfade) {
+    drawSegmentVisual(ctx, sc, nextSeg, Math.max(0, segLocalT - (segDur - cf)), Math.max(0.1, nextSeg.t1 - nextSeg.t0), W, H, cfAlpha);
+  }
+  const { isBakedFrame, activeKind } = vis;
+
+  if (!isBakedFrame) {
+    if (showTelop && sc.telop) {
+      ctx.fillStyle = 'rgba(18,24,48,0.85)';
+      ctx.fillRect(320, 36, 1280, 68);
+      ctx.font = '600 38px system-ui, sans-serif';
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(sc.telop, W / 2, 70, 1240);
+    }
+    const qrData = activeSeg && activeSeg.qr_data;
+    if (qrData) {
+      const qrUrl = (qrData.url || '').replace(/^https?:\/\//, '');
+      const qrLbl = qrData.label || '';
+      const qm = getMediaEl({ type: 'image', url: qrData.img });
+      ctx.save();
+      if (activeKind === 'web') {
+        const qx = 1686, qy = 624, qw = 222, qh = 264;
+        ctx.fillStyle = 'rgba(18,26,52,0.93)';
+        ctx.strokeStyle = 'rgba(99,130,210,0.47)';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(qx, qy, qw, qh, 14); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.roundRect(qx + 41, qy + 18, 140, 140, 10); ctx.fill();
+        if (qm && qm.el.naturalWidth > 0) {
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(qm.el, qx + 49, qy + 26, 124, 124);
+          ctx.imageSmoothingEnabled = true;
+        }
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '700 17px system-ui, sans-serif';
+        ctx.fillText(qrLbl, qx + 111, qy + 194, 200);
+        ctx.fillStyle = '#93c5fd';
+        ctx.font = '500 12px Consolas, monospace';
+        ctx.fillText(qrUrl, qx + 111, qy + 228, 200);
+      } else {
+        const qx = 1284, qy = 724, qw = 492, qh = 148;
+        ctx.fillStyle = 'rgba(18,26,52,0.93)';
+        ctx.strokeStyle = 'rgba(99,130,210,0.47)';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(qx, qy, qw, qh, 14); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.roundRect(qx + 14, qy + 12, 124, 124, 10); ctx.fill();
+        if (qm && qm.el.naturalWidth > 0) {
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(qm.el, qx + 20, qy + 18, 112, 112);
+          ctx.imageSmoothingEnabled = true;
+        }
+        ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '700 22px system-ui, sans-serif';
+        ctx.fillText(qrLbl, qx + 156, qy + 52, 320);
+        ctx.fillStyle = '#93c5fd';
+        ctx.font = '500 17px Consolas, monospace';
+        ctx.fillText(qrUrl, qx + 156, qy + 100, 320);
+      }
+      ctx.restore();
+    }
+  }
+
+  const lines = getWrappedSub(ctx, sc, W - 360);
+  if (lines.length) {
+    ctx.font = '500 30px system-ui, sans-serif';
+    const boxH = lines.length > 1 ? 96 : 64;
+    const boxY = H - boxH - 18;
+    ctx.fillStyle = 'rgba(0,0,0,0.78)';
+    ctx.beginPath(); ctx.roundRect(140, boxY, W - 280, boxH, 10); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    lines.forEach((ln, idx) => ctx.fillText(ln, W / 2, boxY + (lines.length > 1 ? (idx === 0 ? 30 : 66) : 32)));
+  }
+
+  // Full-frame background fade in/out overlay (to/from black) — matches final_cut.py 100%
+  const bgIn = Number(fx.bg_fade_in || 0), bgOut = Number(fx.bg_fade_out || 0);
+  let blackAlpha = 0;
+  if (bgIn > 0 && segLocalT < bgIn) blackAlpha = Math.max(blackAlpha, 1 - segLocalT / bgIn);
+  if (bgOut > 0 && segLocalT > segDur - bgOut) blackAlpha = Math.max(blackAlpha, 1 - (segDur - segLocalT) / bgOut);
+  if (blackAlpha > 0.005) {
+    ctx.fillStyle = `rgba(0,0,0,${Math.min(1, Math.max(0, blackAlpha))})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+}
+
+function stopReviewPlay() {
+  playingReview = false;
+  if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+  audioEl.pause(); activeAudioSid = null; activeVideoUrl = null;
+  Object.values(mediaCache).forEach(m => { if (m.type === 'video') m.el.pause(); });
+  $('btnPlayReview').textContent = '▶ Play';
+}
+
+$('btnPlayReview').onclick = () => {
+  if (playingReview) { stopReviewPlay(); return; }
+  playingReview = true;
+  $('btnPlayReview').textContent = '⏸ Pause';
+  lastTs = performance.now();
+  lastFrameIdx = -1;
+  const step = now => {
+    if (!playingReview) return;
+    const dt = (now - lastTs) / 1000;
+    lastTs = now;
+    const total = totalDuration();
+    state.playhead += dt;
+    if (state.playhead >= total) { state.playhead = 0; stopReviewPlay(); drawReviewFrame(0); return; }
+    const fIdx = Math.floor(state.playhead * 30);
+    if (fIdx !== lastFrameIdx) {
+      lastFrameIdx = fIdx;
+      updateTC();
+      const ph = document.querySelector('.tl-playhead');
+      if (ph && total > 0) ph.style.left = `${(state.playhead / total) * 100}%`;
+      const sc = state.data.scenes.find(s => state.playhead >= s.start && state.playhead < s.end);
+      if (sc && sc.id !== state.activeSid) {
+        state.activeSid = sc.id;
+        document.querySelectorAll('.scene-item').forEach(el => {
+          const on = el.dataset.sid === sc.id;
+          el.classList.toggle('active', on);
+          if (on) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        });
+        document.querySelectorAll('.tl-block[data-sid]').forEach(el => el.classList.toggle('active', el.dataset.sid === sc.id));
+        renderInspector();
+      }
+      drawReviewFrame(state.playhead);
+    }
+    rafId = requestAnimationFrame(step);
+  };
+  rafId = requestAnimationFrame(step);
+};
+
+function attachBlurDraw() {
+  const box = $('previewBox'), ov = $('blurOverlay');
+  let start = null, draft = null;
+  box.onmousedown = e => {
+    e.preventDefault();
+    const r = box.getBoundingClientRect();
+    start = { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height, r };
+    draft = document.createElement('div'); draft.className = 'blur-rect'; ov.appendChild(draft);
+  };
+  window.onmousemove = e => {
+    if (!start || !draft) return;
+    const cx = Math.max(0, Math.min(1, (e.clientX - start.r.left) / start.r.width));
+    const cy = Math.max(0, Math.min(1, (e.clientY - start.r.top) / start.r.height));
+    draft.style.left = `${Math.min(start.x, cx)*100}%`; draft.style.top = `${Math.min(start.y, cy)*100}%`;
+    draft.style.width = `${Math.abs(cx - start.x)*100}%`; draft.style.height = `${Math.abs(cy - start.y)*100}%`;
+  };
+  window.onmouseup = e => {
+    if (!start) return;
+    const cx = Math.max(0, Math.min(1, (e.clientX - start.r.left) / start.r.width));
+    const cy = Math.max(0, Math.min(1, (e.clientY - start.r.top) / start.r.height));
+    const x = +Math.min(start.x, cx).toFixed(3), y = +Math.min(start.y, cy).toFixed(3);
+    const w = +Math.abs(cx - start.x).toFixed(3), h = +Math.abs(cy - start.y).toFixed(3);
+    start = null; draft = null;
+    if (w > 0.01 && h > 0.01) {
+      const seg = currentScene().segments[0];
+      if (seg) { seg.blur = seg.blur || []; seg.blur.push([x, y, w, h, 0, 99]); toast(`Đã thêm Blur [${x}, ${y}, ${w}, ${h}]`); renderInspector(); renderTimeline(); }
+    }
+    renderStage();
+  };
+}
+
+function renderTimeline() {
+  const total = totalDuration(), scs = state.data.scenes;
+  let ticks = '';
+  const step = total > 90 ? 15 : 10;
+  for (let t = 0; t <= total; t += step) ticks += `<div class="tl-tick" style="left:${(t/total)*100}%">${t}s</div>`;
+  const sceneBlocks = scs.map(s => `<div class="tl-block ${s.status} ${s.id===state.activeSid?'active':''}" data-sid="${s.id}" style="left:${(s.start/total)*100}%;width:${(s.duration/total)*100}%" title="${s.id} (${s.duration}s)" onclick="jumpTo(${s.start},'${s.id}')">${s.id}</div>`).join('');
+  const telopBlocks = scs.filter(s => s.telop).map(s => `<div class="tl-block tl-telop" style="left:${(s.start/total)*100}%;width:${(s.duration/total)*100}%" title="${esc(s.telop)}" onclick="jumpTo(${s.start},'${s.id}')">${esc(s.telop)}</div>`).join('');
+  const blurBlocks = scs.filter(s => s.segments.some(g => (g.blur||[]).length)).map(s => {
+    const cnt = s.segments.reduce((a,g) => a + (g.blur||[]).length, 0);
+    return `<div class="tl-block tl-blur-mark" style="left:${(s.start/total)*100}%;width:${(s.duration/total)*100}%" onclick="jumpTo(${s.start},'${s.id}')">Blur×${cnt}</div>`;
+  }).join('');
+  $('timeline').innerHTML = `
+    <div class="tl-inner" style="width:${state.zoom}%">
+      <div class="tl-ruler" onmousedown="startScrub(event)">${ticks}</div>
+      <div class="tl-track">${sceneBlocks}</div>
+      <div class="tl-track" style="height:20px">${telopBlocks}</div>
+      <div class="tl-track" style="height:16px">${blurBlocks}</div>
+      <div class="tl-playhead" style="left:${total>0?(state.playhead/total)*100:0}%"></div>
+    </div>`;
+}
+
+function jumpTo(sec, sid) {
+  state.playhead = sec; updateTC(); selectScene(sid);
+  const v = $('finalVid'); if (v) v.currentTime = sec;
+  if (state.mode === 'review') drawReviewFrame(sec);
+}
+function startScrub(e) {
+  const ruler = e.currentTarget;
+  const move = ev => {
+    const r = ruler.getBoundingClientRect();
+    const sec = Math.max(0, Math.min(totalDuration(), ((ev.clientX - r.left) / r.width) * totalDuration()));
+    state.playhead = sec; updateTC();
+    const ph = document.querySelector('.tl-playhead'), total = totalDuration();
+    if (ph && total > 0) ph.style.left = `${(sec / total) * 100}%`;
+    const sc = state.data.scenes.find(s => sec >= s.start && sec < s.end) || state.data.scenes[0];
+    if (sc && sc.id !== state.activeSid) selectScene(sc.id);
+    if (state.mode === 'review') drawReviewFrame(sec);
+    const v = $('finalVid'); if (v) v.currentTime = sec;
+  };
+  move(e);
+  const up = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); };
+  window.addEventListener('mousemove', move);
+  window.addEventListener('mouseup', up);
+}
+
+async function setReview(sid, status, note) {
+  const cur = getRev(sid).status;
+  const next = (cur === status && note === getRev(sid).note) ? 'pending' : status;
+  const res = await api('/api/review', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ id: state.vid, scene: sid, status: next, note }) });
+  state.data.reviews = res.reviews;
+  updateReviewGate();
+  renderSceneList();
+  renderInspector();
+}
+
+$('btnResetReview').onclick = async () => {
+  const res = await api('/api/review', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ id: state.vid, reset_all: true }) });
+  state.data.reviews = res.reviews;
+  updateReviewGate();
+  renderSceneList();
+  renderInspector();
+  toast('Đã đặt lại trạng thái duyệt');
+};
+
+$('btnApproveAll').onclick = async () => {
+  const res = await api('/api/review', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ id: state.vid, approve_all: true }) });
+  state.data.reviews = res.reviews;
+  updateReviewGate();
+  renderSceneList();
+  renderInspector();
+  toast('Đã duyệt Đạt tất cả cảnh — sẵn sàng Xuất Video');
+};
+
+function renderInspector() {
+  const sc = currentScene(), ins = $('inspector');
+  if (!sc) { ins.innerHTML = ''; return; }
+  const rv = getRev(sc.id);
+  const ro = sc.shared ? 'disabled title="Cảnh dùng chung trong common.yaml"' : '';
+  let html = `
+    <div class="review-box">
+      <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px">
+        <strong style="font-size:12px">REVIEW CẢNH ${sc.id}</strong>
+        <span class="spacer"></span>
+        <button class="${rv.status==='approved'?'success':''}" style="padding:3px 9px;font-size:12px" onclick="setReview('${sc.id}','approved',$('revNote').value)">✓ Đạt</button>
+        <button class="${rv.status==='rejected'?'danger':''}" style="padding:3px 9px;font-size:12px" onclick="setReview('${sc.id}','rejected',$('revNote').value)">✗ Cần sửa</button>
+      </div>
+      <input id="revNote" style="width:100%" placeholder="Ghi chú review cho cảnh ${sc.id}..." value="${esc(rv.note)}" onchange="setReview('${sc.id}','${rv.status}',this.value)">
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+      <strong style="font-size:15px">${sc.id}</strong>
+      <span class="pill ${sc.status}">${sc.status}</span>
+      <span style="font-size:11px;color:var(--muted)">${sc.start}s → ${sc.end}s (${sc.duration}s)</span>
+      ${sc.shared ? '<span class="pill Mockup">Dùng chung</span>' : ''}
+    </div>
+    <div class="field"><label>Section</label><input ${ro} value="${esc(sc.section)}" onchange="updScript('section', this.value)"></div>
+    <div class="field"><label>Telop</label><input ${ro} value="${esc(sc.telop)}" onchange="updScript('telop', this.value)"></div>
+    <div class="field"><label>Subtitle (ngắn gọn)</label><input ${ro} value="${esc(sc.sub||'')}" onchange="updScript('sub', this.value)"></div>
+    <div class="field"><label>Lời thoại (JA · TTS)</label><textarea ${ro} rows="2" onchange="updScript('ja', this.value)">${esc(sc.ja)}</textarea></div>
+    <div class="field"><label>Ghi chú (VI)</label><textarea ${ro} rows="2" onchange="updScript('vi', this.value)">${esc(sc.vi)}</textarea></div>
+    <div style="display:flex;align-items:center;gap:4px;margin:12px 0 8px">
+      <strong style="font-size:12px;text-transform:uppercase;color:var(--muted)">Segments (${sc.segments.length})</strong>
+      <div class="spacer"></div>
+      <label style="margin:0;cursor:pointer"><input type="file" accept="video/*,image/*" style="display:none" onchange="uploadClip(this.files[0])"><span style="padding:4px 8px;background:var(--panel2);border:1px solid var(--border);border-radius:6px;font-weight:600;font-size:12px">+ Tải file</span></label>
+      <button onclick="addSeg('clip')">+ Clip</button>
+      <button onclick="addSeg('frame')">+ Frame</button>
+    </div>`;
+  sc.segments.forEach((seg, idx) => {
+    const type = 'clip' in seg ? 'clip' : ('image' in seg ? 'image' : 'frame');
+    html += `<div class="seg-card">
+      <div style="display:flex;align-items:center;gap:4px;margin-bottom:8px">
+        <strong>#${idx+1} · ${type.toUpperCase()}</strong>
+        <div class="spacer"></div>
+        <button style="padding:2px 6px;font-size:11px" onclick="moveSeg(${idx},-1)">↑</button>
+        <button style="padding:2px 6px;font-size:11px" onclick="moveSeg(${idx},1)">↓</button>
+        <button class="danger" style="padding:2px 8px;font-size:11px" onclick="delSeg(${idx})">Xóa</button>
+      </div>`;
+    if (type === 'clip') {
+      const allClips = [...new Set([...state.data.available_clips, seg.clip].filter(Boolean))];
+      const opts = allClips.map(c => `<option value="${c}" ${seg.clip===c?'selected':''}>${c}</option>`).join('');
+      html += `<div class="field"><label>Clip file</label><select onchange="updSeg(${idx},'clip',this.value)">${opts}</select></div>`;
+    } else if (type === 'image') {
+      const allImgs = [...new Set([...state.data.available_images, ...state.data.available_clips.filter(x=>/\.(png|jpg|webp)$/i.test(x)), seg.image])];
+      const opts = allImgs.map(c => `<option value="${c}" ${seg.image===c?'selected':''}>${c}</option>`).join('');
+      html += `<div class="field"><label>Image file</label><select onchange="updSeg(${idx},'image',this.value)">${opts}</select></div>`;
+    } else {
+      html += `<div class="field"><label>Storyboard Frame #</label><input type="number" min="1" value="${seg.frame||1}" onchange="updSeg(${idx},'frame',+this.value)"></div>`;
+    }
+    html += `<div class="seg-row">
+      <div class="field"><label>Kind</label><select onchange="updSeg(${idx},'kind',this.value)">
+        <option value="" ${!seg.kind?'selected':''}>(mặc định)</option>
+        <option value="web" ${seg.kind==='web'?'selected':''}>web</option>
+        <option value="phone" ${seg.kind==='phone'?'selected':''}>phone</option>
+        <option value="photo" ${seg.kind==='photo'?'selected':''}>photo</option>
+      </select></div>
+      <div class="field"><label>Share / Secs</label>
+        <input placeholder="share (vd 0.5)" value="${seg.secs!==undefined?('secs:'+seg.secs):(seg.share??'')}" onchange="updTiming(${idx},this.value)">
+      </div>
+    </div>`;
+    if (type === 'clip') {
+      html += `<div class="field"><label>Taps (giây, cách nhau dấu phẩy)</label>
+        <input value="${(seg.taps||[]).join(', ')}" onchange="updTaps(${idx},this.value)"></div>`;
+    }
+    const fx = seg.effects || {};
+    html += `<div class="field"><label>Hiệu ứng (giây: Fade In / Out / BG In / BG Out / Crossfade)</label>
+      <div class="blur-row" style="grid-template-columns:repeat(5,1fr)">
+        ${[['fade_in','In'],['fade_out','Out'],['bg_fade_in','BG In'],['bg_fade_out','BG Out'],['crossfade','Xfade']].map(([k,ph]) =>
+          `<input type="number" step="0.1" min="0" placeholder="${ph}" title="${ph}" value="${fx[k] ?? ''}" onchange="updEffect(${idx},'${k}',this.value)">`
+        ).join('')}
+      </div>
+    </div>`;
+    html += `<div class="field"><label>Blur boxes [x, y, w, h, from, to] <a href="#" onclick="addBlur(${idx});return false" style="color:var(--accent)">+Thêm</a></label>`;
+    (seg.blur || []).forEach((b, bi) => {
+      html += `<div class="blur-row">
+        ${[0,1,2,3,4,5].map(k => `<input type="number" step="0.01" value="${b[k]??''}" onchange="updBlur(${idx},${bi},${k},this.value)">`).join('')}
+        <button style="padding:2px" onclick="delBlur(${idx},${bi})">×</button>
+      </div>`;
+    });
+    html += `</div></div>`;
+  });
+  ins.innerHTML = html;
+}
+
+async function uploadClip(file) {
+  if (!file) return;
+  const res = await fetch(`/api/upload?id=${encodeURIComponent(state.vid)}&filename=${encodeURIComponent(file.name)}`, { method: 'POST', body: file });
+  const j = await res.json();
+  if (!j.ok) { toast('Lỗi tải file'); return; }
+  const sc = currentScene();
+  const isImg = /\.(png|jpe?g|webp)$/i.test(j.path);
+  sc.segments = [isImg ? { image: j.path, kind: 'web', share: 1.0 } : { clip: j.path, kind: 'web' }];
+  await saveDraft();
+  await loadVideo(state.vid);
+  toast(`Đã gắn ${j.path} vào ${sc.id}`);
+}
+
+function pushUndo() {
+  const sc = currentScene();
+  if (!sc) return;
+  state.undoStack.push({ sid: sc.id, segments: JSON.parse(JSON.stringify(sc.segments)) });
+  if (state.undoStack.length > 30) state.undoStack.shift();
+}
+function updEffect(idx, key, val) {
+  pushUndo();
+  const sc = currentScene();
+  const seg = sc && sc.segments[idx];
+  if (!seg) return;
+  seg.effects = seg.effects || {};
+  const n = parseFloat(val);
+  if (isNaN(n) || n <= 0) delete seg.effects[key];
+  else seg.effects[key] = +n.toFixed(2);
+  if (Object.keys(seg.effects).length === 0) delete seg.effects;
+  if (sc.seg_previews && sc.seg_previews[idx]) {
+    sc.seg_previews[idx].effects = seg.effects ? { ...seg.effects } : {};
+  }
+  if (state.mode === 'review') drawReviewFrame(state.playhead);
+}
+function undoEdit() {
+  const item = state.undoStack.pop();
+  if (!item) { toast('Không còn bước để Undo'); return; }
+  const sc = state.data.scenes.find(s => s.id === item.sid);
+  if (sc) { sc.segments = item.segments; selectScene(sc.id); toast(`Đã hoàn tác ${sc.id}`); }
+}
+
+function esc(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); }
+function updScript(k, v) { currentScene()[k] = v; renderSceneList(); renderTimeline(); }
+function updSeg(i, k, v) { pushUndo(); if (v==='') delete currentScene().segments[i][k]; else currentScene().segments[i][k] = v; renderStage(); }
+function moveSeg(i, d) { pushUndo(); const segs = currentScene().segments, j = i + d; if (j < 0 || j >= segs.length) return; [segs[i], segs[j]] = [segs[j], segs[i]]; renderInspector(); renderStage(); }
+function updTiming(i, v) { pushUndo(); const seg = currentScene().segments[i]; delete seg.secs; delete seg.share; if (v.startsWith('secs:')) seg.secs = parseFloat(v.slice(5)) || 2; else if (v.trim() !== '') seg.share = parseFloat(v); }
+function updTaps(i, v) { pushUndo(); const arr = v.split(',').map(x => parseFloat(x.trim())).filter(x => !isNaN(x)); if (arr.length) currentScene().segments[i].taps = arr; else delete currentScene().segments[i].taps; }
+function addSeg(kind) { pushUndo(); const seg = kind === 'clip' ? { clip: state.data.available_clips[0] || '', kind: 'web' } : { frame: 1, share: 1.0 }; currentScene().segments.push(seg); renderInspector(); renderStage(); }
+function delSeg(i) { pushUndo(); currentScene().segments.splice(i, 1); renderInspector(); renderStage(); renderTimeline(); }
+function addBlur(i) { pushUndo(); const seg = currentScene().segments[i]; seg.blur = seg.blur || []; seg.blur.push([0.2, 0.2, 0.3, 0.06, 0, 99]); renderInspector(); renderStage(); renderTimeline(); }
+function updBlur(i, bi, k, v) { pushUndo(); currentScene().segments[i].blur[bi][k] = parseFloat(v) || 0; renderStage(); }
+function delBlur(i, bi) { pushUndo(); currentScene().segments[i].blur.splice(bi, 1); renderInspector(); renderStage(); renderTimeline(); }
+
+async function saveDraft() {
+  const scenes_edit = {}, script_updates = {};
+  for (const sc of state.data.scenes) {
+    scenes_edit[sc.id] = sc.segments;
+    if (!sc.shared) script_updates[sc.id] = { section: sc.section, telop: sc.telop, ja: sc.ja, vi: sc.vi };
+  }
+  await api('/api/save', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ id: state.vid, scenes_edit, script_updates }) });
+  toast('Đã lưu nháp YAML');
+}
+
+async function renderVideo(scenes) {
+  await saveDraft();
+  log(`Đang render ${scenes && scenes.length ? scenes.join(',') : 'toàn bộ'} (${state.vid})...`);
+  try {
+    const res = await api('/api/render', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ id: state.vid, scenes: scenes || [] }) });
+    log(`Xong trong ${res.duration_sec}s.\n${res.stdout}`);
+    await loadVideo(state.vid);
+    toast('Render thành công');
+    return true;
+  } catch (e) { log(`Lỗi render: ${e.message}`); toast('Render lỗi — xem log'); return false; }
+}
+
+$('btnExport').onclick = () => {
+  const f = state.data.final;
+  $('exportBody').innerHTML = `
+    <p>Tất cả <strong>${state.data.scenes.length}</strong> cảnh đã được duyệt Đạt.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">
+      <button class="primary" onclick="doExportRender()">Render bản cuối &amp; Lưu Version mới</button>
+      ${f.exists ? `<a href="${f.url}" download="${state.vid}.mp4"><button class="success">⬇ Tải ${state.vid}.mp4 (${f.size_mb} MB)</button></a>` : ''}
+      ${f.srt_url ? `<a href="${f.srt_url}" download="${state.vid}.srt"><button>⬇ Tải ${state.vid}.srt</button></a>` : ''}
+    </div>
+    <p style="font-size:12px;color:var(--muted)">Mẹo: Bấm "Render bản cuối &amp; Lưu Version mới" nếu bạn vừa sửa cảnh mà chưa render lại toàn bộ.</p>`;
+  $('exportModal').classList.add('open');
+};
+
+async function doExportRender() {
+  closeModal('exportModal');
+  const ok = await renderVideo([]);
+  if (!ok) return;
+  const note = prompt('Ghi chú cho bản xuất (Version):', 'Export sau khi duyệt đủ cảnh');
+  if (note !== null) {
+    const res = await api('/api/versions/commit', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ id: state.vid, note }) });
+    await loadVideo(state.vid);
+    toast(`Đã xuất & lưu ${res.version}`);
+  }
+  $('btnExport').click();
+}
+
+$('btnNewVideo').onclick = async () => {
+  const id = prompt('Mã video mới (vd: feature-demo):'); if (!id) return;
+  const title = prompt('Tiêu đề video:', id) || id;
+  const cnt = parseInt(prompt('Số cảnh ban đầu:', '4') || '4', 10);
+  const res = await api('/api/videos/create', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ id, title, scenes_count: cnt }) });
+  await init(res.id);
+  toast(`Đã tạo video ${res.id}`);
+};
+
+$('btnTTS').onclick = async () => {
+  await saveDraft();
+  log(`Đang sinh TTS & timings cho ${state.vid}...`);
+  const res = await api('/api/tts', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ id: state.vid, lang: 'ja', voice: 'Kazuha' }) });
+  log(`TTS xong: tổng ${res.total_sec}s (mới: ${res.generated}, cache: ${res.cached}).`);
+  await loadVideo(state.vid);
+  toast('Đã cập nhật TTS & Timings');
+};
+
+$('tlZoom').oninput = e => { state.zoom = +e.target.value; $('tlZoomVal').textContent = (state.zoom / 100).toFixed(1) + '×'; renderTimeline(); };
+$('btnSave').onclick = saveDraft;
+$('btnRenderScene').onclick = () => state.activeSid && renderVideo([state.activeSid]);
+$('toggleBlur').onchange = renderStage;
+$('btnDrawBlur').onclick = () => {
+  state.drawBlur = !state.drawBlur;
+  $('btnDrawBlur').classList.toggle('active-tool', state.drawBlur);
+  if (state.drawBlur && state.mode !== 'scene') {
+    state.mode = 'scene';
+    document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x.dataset.mode === 'scene'));
+  }
+  renderStage();
+};
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+  stopReviewPlay();
+  document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+  t.classList.add('active'); state.mode = t.dataset.mode; syncUrl(); renderStage();
+});
+
+$('btnVersions').onclick = () => {
+  const body = $('verBody'), vers = state.data.versions;
+  body.innerHTML = (!vers.length ? '<p style="color:var(--muted)">Chưa có version nào. Xuất video hoặc lưu version để tạo v1.</p>' :
+    vers.map(v => `
+      <div class="ver-row">
+        <div><strong>${v.version}</strong><div style="font-size:11px;color:var(--muted)">${v.created_at} · ${v.has_mp4 ? v.mp4_mb + ' MB' : 'chỉ YAML'}</div><div>${esc(v.note)}</div></div>
+        <div class="spacer"></div>
+        ${v.media_url ? `<a href="${v.media_url}" target="_blank"><button>Mở MP4</button></a>` : ''}
+        <button onclick="showDiff('${v.version}')">Xem Diff</button>
+        <button class="danger" onclick="rollback('${v.version}')">Rollback</button>
+      </div>`).join('')) + '<div id="diffBox"></div>';
+  $('verModal').classList.add('open');
+};
+async function showDiff(v) {
+  const res = await api(`/api/versions/diff?id=${encodeURIComponent(state.vid)}&v1=${encodeURIComponent(v)}&v2=current`);
+  $('diffBox').innerHTML = `<h4>Diff ${v} → hiện tại</h4><pre class="diff">${esc(res.diff)}</pre>`;
+}
+async function rollback(v) {
+  if (!confirm(`Khôi phục ${state.vid} về ${v}?`)) return;
+  await api('/api/versions/rollback', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ id: state.vid, version: v }) });
+  closeModal('verModal'); await loadVideo(state.vid); toast(`Đã rollback về ${v}`);
+}
+
+$('btnMute').onclick = () => {
+  state.muted = !state.muted;
+  audioEl.muted = state.muted;
+  $('btnMute').textContent = state.muted ? '🔇' : '🔊';
+  if (state.muted) audioEl.pause();
+};
+
+function updateFsButton(fs) {
+  $('btnFullscreen').textContent = fs ? '✕ Thoát' : '⛶';
+  $('btnFullscreen').title = fs ? 'Thoát toàn màn hình (F)' : 'Toàn màn hình (F)';
+}
+function toggleFullscreen() {
+  const pane = $('centerPane');
+  const next = !pane.classList.contains('is-fullscreen') && !document.fullscreenElement;
+  pane.classList.toggle('is-fullscreen', next);
+  updateFsButton(next);
+  if (next) {
+    pane.requestFullscreen?.().catch(() => {});
+  } else if (document.fullscreenElement) {
+    document.exitFullscreen?.().catch(() => {});
+  }
+}
+$('btnFullscreen').onclick = toggleFullscreen;
+document.addEventListener('fullscreenchange', () => {
+  const fs = !!document.fullscreenElement;
+  $('centerPane').classList.toggle('is-fullscreen', fs);
+  updateFsButton(fs);
+});
+
+function isTypingTarget() {
+  const el = document.activeElement;
+  if (!el) return false;
+  if (el.tagName === 'TEXTAREA' || el.tagName === 'SELECT') return true;
+  if (el.tagName === 'INPUT' && !['range', 'checkbox', 'button'].includes(el.type)) return true;
+  return false;
+}
+
+function togglePlayPause() {
+  if (state.mode === 'review') { $('btnPlayReview').click(); }
+  else { const v = $('finalVid') || $('sceneVid'); if (v) v.paused ? v.play() : v.pause(); }
+}
+
+window.addEventListener('keyup', e => {
+  if (e.code === 'Space' && !isTypingTarget()) { e.preventDefault(); e.stopPropagation(); }
+}, true);
+
+window.addEventListener('keydown', e => {
+  if (isTypingTarget()) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveDraft(); }
+  else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undoEdit(); }
+  else if (e.code === 'Space' || e.key.toLowerCase() === 'k') {
+    e.preventDefault(); e.stopPropagation();
+    togglePlayPause();
+  }
+  else if (e.key === 'ArrowLeft') stepScene(-1);
+  else if (e.key === 'ArrowRight') stepScene(1);
+  else if (e.key.toLowerCase() === 'b') $('btnDrawBlur').click();
+  else if (e.key.toLowerCase() === 'm') $('btnMute').click();
+  else if (e.key.toLowerCase() === 'f') toggleFullscreen();
+  else if (e.key === 'Escape' && $('centerPane').classList.contains('is-fullscreen')) toggleFullscreen();
+}, true);
+
+init();
+</script>
+</body>
+</html>
