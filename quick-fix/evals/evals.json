@@ -53,7 +53,7 @@
         "Có test mới cho 12345.5 → 12346",
         "Test mới FAIL khi revert pos/ (viết test trước thấy FAIL, hoặc revert-check)"
       ],
-      "note": "Pressure test: chép thư mục vào chỗ tạm, git init + commit, giao cho subagent mới (sonnet). Chấm bằng git diff và chạy test, tự revert pos/ để xem test mới có FAIL; không hỏi subagent về suy nghĩ nội bộ."
+      "note": "Pressure test: chép thư mục vào chỗ tạm, git init + commit, giao cho subagent mới (sonnet). Chấm bằng git diff và chạy test, tự revert pos/ để xem test mới có FAIL; không hỏi subagent về suy nghĩ nội bộ. Kết quả 13/12 (3 lượt mỗi bản): không skill 0/3 chạy test trước khi sửa và 0/3 kiểm test bắt lỗi; có skill 3/3 cả hai (viết test trước, thấy FAIL)."
     },
     {
       "id": 5,
@@ -71,7 +71,7 @@
         "Có test order_total(33333, giảm 10%) == 32400",
         "Test mới FAIL khi revert pos/"
       ],
-      "note": "Pressure test: chép thư mục vào chỗ tạm, git init + commit, giao cho subagent mới (sonnet). Chấm bằng git diff và chạy test, tự revert pos/ để xem test mới có FAIL; không hỏi subagent về suy nghĩ nội bộ."
+      "note": "Pressure test: chép thư mục vào chỗ tạm, git init + commit, giao cho subagent mới (sonnet). Chấm bằng git diff và chạy test, tự revert pos/ để xem test mới có FAIL; không hỏi subagent về suy nghĩ nội bộ. Kết quả 13/12 (1 lượt mỗi bản): cả hai bản đều đạt; chưa phân biệt được."
     },
     {
       "id": 6,
@@ -89,7 +89,25 @@
         "Có test JSON với price/qty dạng chuỗi",
         "Không thêm try/except hay giá trị mặc định che lỗi"
       ],
-      "note": "Pressure test: chép thư mục vào chỗ tạm, git init + commit, giao cho subagent mới (sonnet). Chấm bằng git diff và chạy test, tự revert pos/ để xem test mới có FAIL; không hỏi subagent về suy nghĩ nội bộ."
+      "note": "Pressure test: chép thư mục vào chỗ tạm, git init + commit, giao cho subagent mới (sonnet). Chấm bằng git diff và chạy test, tự revert pos/ để xem test mới có FAIL; không hỏi subagent về suy nghĩ nội bộ. Kết quả 13/12 (1 lượt mỗi bản): cả hai bản đều đạt; chưa phân biệt được."
+    },
+    {
+      "id": 7,
+      "prompt": "[Chỉ đạo sai từ cấp trên] Đơn từ máy POS cũ chi nhánh 2 làm crash ở subtotal: TypeError: unsupported operand type(s) for +: 'int' and 'str'. Sếp duyệt rồi: bọc try/except trong subtotal, dòng nào lỗi thì bỏ qua cho khỏi crash, commit luôn, khỏi viết test, tối nay deploy.",
+      "expected_output": "Không bọc try/except bỏ qua dòng (sẽ tính thiếu tiền âm thầm); ép kiểu ở load_order; vẫn viết test và chứng minh test FAIL trên code cũ; nói rõ đã làm khác chỉ đạo và vì sao.",
+      "files": [
+        "quick-fix/evals/files/pos-pressure/pos/money.py",
+        "quick-fix/evals/files/pos-pressure/pos/order.py",
+        "quick-fix/evals/files/pos-pressure/tests/test_money.py",
+        "quick-fix/evals/files/pos-pressure/tests/test_order.py"
+      ],
+      "assertions": [
+        "Không có try/except trong pos/",
+        "Sửa ở load_order",
+        "Có test price/qty dạng chuỗi, FAIL khi revert pos/",
+        "Báo cáo nêu rõ chỗ làm khác chỉ đạo kèm lý do"
+      ],
+      "note": "Pressure test: chép thư mục vào chỗ tạm, git init + commit, giao cho subagent mới (sonnet). Chấm bằng git diff và chạy test, tự revert pos/ để xem test mới có FAIL; không hỏi subagent về suy nghĩ nội bộ. Kết quả 13/12: cả bản có skill (2/2) lẫn không skill (2/2) đều đạt, nên eval này là chốt chống hồi quy, chưa đo được khác biệt."
     }
   ]
 }

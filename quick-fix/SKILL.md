@@ -90,7 +90,7 @@ Sửa bug mà có test: chứng minh test bắt được lỗi bằng **một tr
 | Ý nghĩ | Thực tế |
 | :--- | :--- |
 | "Sửa nhỏ thôi, khỏi chạy build/test" | Lỗi nhỏ ở chỗ chung (format tiền, util, CSS dùng chung) lan khắp app; lệnh chạy mất vài phút. |
-| "Khách đang chờ, lỗi đã rõ từ đọc code — khỏi chạy test trước, khỏi kiểm test bắt lỗi" (lý do thật của agent khi bị giục, pressure test 13/12) | Viết test trước và thấy nó FAIL tốn vài giây và *là* cách nhanh nhất chứng minh đã sửa đúng; khách giục không đổi được rủi ro sửa sai hàm tiền. |
+| "Khách đang chờ, lỗi đã rõ từ đọc code — khỏi chạy test trước, khỏi kiểm test bắt lỗi" (lý do thật khi bị giục; pressure test 13/12: không skill 3/3 lượt bỏ chạy test trước và bỏ kiểm test bắt lỗi, có skill 0/3) | Viết test trước và thấy nó FAIL tốn vài giây và *là* cách nhanh nhất chứng minh đã sửa đúng; khách giục không đổi được rủi ro sửa sai hàm tiền. |
 | "Chắc là do X, sửa thử xem" | Chưa có bằng chứng ở Phase 2 thì đây là đoán; ghi giả thuyết và kiểm trước. |
 | "Thêm try-catch / giá trị mặc định cho chắc" | Đang che hiện tượng, nguyên nhân gốc vẫn còn (RULE-ENG-001). |
 | "Thử thêm một cách nữa" (đã hỏng ≥ 2 lần) | Xem điểm dừng 3 lần ở Phase 2. |
