@@ -1,9 +1,9 @@
 ---
 name: dev-executor
-description: "Dùng khi triển khai code thật cho một tính năng/task đã rõ yêu cầu: viết code production (không mock, không dữ liệu giả), viết unit/E2E test (Maestro, ma trận độ phân giải ADB cho mobile) và tự chạy build/test trong terminal tới khi PASS rồi mới báo xong. Dùng cả khi người dùng chỉ nói \"code task này\", \"implement đi\". Tính năng mới chưa có spec → feature-spec trước; sửa lỗi nhỏ → quick-fix."
+description: "Dùng khi triển khai code thật cho một tính năng/task đã rõ yêu cầu hoặc đã có spec, kể cả app mobile cần E2E (Maestro, nhiều độ phân giải). Dùng cả khi người dùng chỉ nói \"code task này\", \"implement đi\". Tính năng mới chưa có spec → feature-spec trước; sửa lỗi nhỏ → quick-fix."
 metadata:
-  version: "2.0.0"
-  last_updated: "2026-10-12"
+  version: "2.1.0"
+  last_updated: "2026-12-13"
 ---
 
 # Dev Executor: Autonomous Production-Grade Engineering Loop (`dev-executor`)
@@ -61,6 +61,22 @@ Seed data lần đầu cài là được, miễn người dùng sửa/xóa đư�
 3. **Tính năng & UI:** dựng màn hình theo `pro-uiux-design`, nối hai chiều View ↔ Storage.
 4. **Kiểm thử phản biện:** unit test + E2E mô phỏng chuỗi tương tác thật (thêm → sửa → lọc → xóa → hoàn tác → đổi theme → xuất file).
 5. **Bàn giao:** báo cáo kèm lệnh test đã chạy, output tóm tắt và diff.
+
+### Bằng chứng trước khi nói "xong"
+
+Mỗi khẳng định cần đúng loại bằng chứng, chạy trong lượt này (không dùng kết quả của lần chạy trước khi sửa tiếp):
+
+| Khẳng định | Bằng chứng đủ | Chưa đủ |
+| :--- | :--- | :--- |
+| Build được | Lệnh build exit 0 | Lint xanh, IDE không báo đỏ |
+| Test pass | Chạy **toàn bộ** suite của dự án, đọc số pass/fail | Chỉ chạy test mới viết |
+| Test bắt được lỗi | Revert phần sửa → test FAIL → khôi phục → PASS | Test pass ngay từ lần đầu viết |
+| UI đúng | Ảnh chụp đã mở ra xem ở các độ rộng chính | Test DOM xanh |
+| Subagent/worker làm xong | Đọc `git diff` của nó + tự chạy lại test | Báo cáo "done" của nó |
+
+Thấy mình sắp viết "chắc đã chạy", "có lẽ ổn", "should work" → chưa kiểm; chạy lệnh trước.
+
+Test viết cho tính năng mới phải **fail trước** khi có code (hoặc khi tạm tắt code), và fail đúng lý do (thiếu hành vi, không phải lỗi import/typo). Test chưa từng fail thì chưa chứng minh được gì.
 
 ## 4. Mobile: Maestro E2E + ma trận độ phân giải ADB
 

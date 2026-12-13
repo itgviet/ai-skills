@@ -1,13 +1,13 @@
 ---
 name: quick-fix
-description: "Dùng khi người dùng báo lỗi, crash, sai hiển thị, sai dữ liệu, build / lint / test báo lỗi, hoặc nhờ sửa/refactor nhỏ trong phạm vi khoảng 1–5 file (\"fix giúp\", \"sao lại lỗi\", \"bug\", \"chỉnh lại chỗ này\", \"lint báo N lỗi\"), kể cả khi không nói chữ bug hay chỉ hỏi vì sao kết quả sai (\"sao tổng tiền lại lệch\"): khóa scope, tìm nguyên nhân gốc, sửa, tự review, chạy build/test theo stack và báo cáo bàn giao. Tính năng mới hoặc thay đổi kiến trúc → feature-spec; task đã có spec → dev-executor."
+description: "Dùng khi người dùng báo lỗi, crash, sai hiển thị, sai dữ liệu, build / lint / test báo lỗi, hoặc nhờ sửa/refactor nhỏ trong phạm vi khoảng 1–5 file (\"fix giúp\", \"sao lại lỗi\", \"bug\", \"chỉnh lại chỗ này\", \"lint báo N lỗi\"), kể cả khi không nói chữ bug hay chỉ hỏi vì sao kết quả sai (\"sao tổng tiền lại lệch\"), hoặc đã sửa một lần mà lỗi vẫn còn. Tính năng mới hoặc thay đổi kiến trúc → feature-spec; task đã có spec → dev-executor."
 metadata:
-  version: "3.0.0"
+  version: "3.1.0"
   author: "itgviet"
-  last_updated: "2026-10-07"
+  last_updated: "2026-12-13"
 ---
 
-# SKILL: Universal Quick Fix & Rapid Improvement Protocol (v3.0.0)
+# SKILL: Universal Quick Fix & Rapid Improvement Protocol (v3.1.0)
 
 Quy trình cho sửa lỗi, chỉnh hành vi, tinh chỉnh UI và refactor nhỏ trên mọi tech stack, không cần spec đầy đủ.
 
@@ -47,6 +47,9 @@ Thao tác xóa/sửa dữ liệu thật, deploy production, auth, thanh toán �
 ### Phase 2 — Tìm nguyên nhân gốc
 - Đọc log/stack trace và đọc file liên quan thực tế (không đoán từ tên file).
 - Ghi ra 3 dòng: **Hiện tượng** · **Nguyên nhân gốc** (file:dòng, hàm) · **Rủi ro lan** (module nào khác bị ảnh hưởng).
+- Lỗi đi qua nhiều tầng (UI → API → DB, app → service): gắn log tạm ở **mỗi ranh giới** (dữ liệu vào, dữ liệu ra), chạy **một lần** rồi đọc xem tầng nào sai, thay vì đoán tầng rồi sửa. Gỡ hết log tạm trước khi kết thúc Phase 3.
+- Thử **một giả thuyết mỗi lần**, viết ra trước: "Nguyên nhân là X vì Y", kiểm bằng thay đổi nhỏ nhất. Sửa nhiều chỗ một lúc thì không biết chỗ nào có tác dụng.
+- **Dừng sau 3 lần sửa thất bại:** lần sửa thứ 3 vẫn không hết lỗi, hoặc mỗi lần sửa lại lòi lỗi mới ở chỗ khác → không thử lần 4. Báo người dùng các giả thuyết đã thử, bằng chứng, và nghi vấn về thiết kế/kiến trúc, rồi chờ quyết định. Người dùng nói "đừng đoán nữa", "sao vẫn thế" cũng là tín hiệu dừng như vậy.
 
 ### Phase 3 — Sửa code
 - Minimal diff: chỉ sửa dòng cần để xử lý nguyên nhân gốc.
@@ -79,6 +82,20 @@ Phát hiện stack và chạy lệnh tương ứng; Swarm thì chạy song song 
 Ưu tiên script có sẵn trong `package.json`/`Makefile`/CI của dự án hơn bảng trên. Lệnh fail (exit ≠ 0): đọc log lỗi, sửa nguyên nhân, chạy lại tới khi xanh. Không báo hoàn thành khi chưa chạy (learned_patterns RULE-001); nếu không chạy được (thiếu thiết bị, thiếu secret) thì nói rõ bước nào chưa verify.
 
 Tác vụ có UI/Mobile/Integration: viết thêm hướng dẫn kiểm thử thủ công (môi trường, các bước đánh số, kỳ vọng từng bước, ca ngoại lệ) trong báo cáo.
+
+Sửa bug mà có test: chứng minh test bắt được lỗi — test pass → tạm revert phần sửa → test phải FAIL → khôi phục → pass. Test vẫn pass khi đã revert là test không kiểm gì.
+
+### Red Flags — thấy mình nghĩ vậy thì dừng lại
+
+| Ý nghĩ | Thực tế |
+| :--- | :--- |
+| "Sửa nhỏ thôi, khỏi chạy build/test" | Lỗi nhỏ ở chỗ chung (format tiền, util, CSS dùng chung) lan khắp app; lệnh chạy mất vài phút. |
+| "Chắc là do X, sửa thử xem" | Chưa có bằng chứng ở Phase 2 thì đây là đoán; ghi giả thuyết và kiểm trước. |
+| "Thêm try-catch / giá trị mặc định cho chắc" | Đang che hiện tượng, nguyên nhân gốc vẫn còn (RULE-ENG-001). |
+| "Thử thêm một cách nữa" (đã hỏng ≥ 2 lần) | Xem điểm dừng 3 lần ở Phase 2. |
+| "Test xanh rồi, UI chắc ổn" | Test DOM không chứng minh layout; chụp ảnh và mở ra xem. |
+| Sắp viết "chắc đã ổn", "có lẽ chạy được", "should work" | Đó là dấu hiệu chưa kiểm. Chạy lệnh, đọc output và exit code rồi mới nói kết quả. |
+| "Subagent/worker báo xong rồi" | Đọc `git diff` của nó và chạy lại test; báo cáo không phải bằng chứng. |
 
 ### Phase 6 — Báo cáo bàn giao
 Dùng mẫu `assets/report-template.md` (5 góc nhìn: quản lý, dev, QC, UX, khách hàng). Mọi kết quả test trong báo cáo phải là lệnh đã chạy thật kèm output tóm tắt.

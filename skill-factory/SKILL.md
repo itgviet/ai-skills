@@ -47,6 +47,7 @@ metadata:                          # mọi khóa ngoài spec để ở đây, gi
 
 - Chỉ dùng các khóa của spec: `name`, `description`, `license`, `compatibility`, `metadata`, `allowed-tools`. `version`/`author`/`last_updated` để trong `metadata`.
 - `description` ≤ 1024 ký tự, mở đầu bằng "Dùng khi…", tả **ý định người dùng** chứ không tả cơ chế bên trong; liệt kê cả cách nói gián tiếp; kết bằng ranh giới với skill gần giống (near-miss). Description là thứ duy nhất agent đọc để quyết định kích hoạt, nên đây là phần đáng đầu tư nhất.
+- **Không tóm tắt quy trình trong description** (kiểu "…: khóa scope, tìm nguyên nhân, sửa, chạy test và báo cáo"). Agent thấy bản tóm tắt sẽ làm theo nó và bỏ qua thân skill, nơi có Gotchas và các cổng kiểm tra. Description chỉ nói *khi nào* dùng (tình huống, triệu chứng, câu người dùng nói), không nói *làm gì*.
 
 ## Thân SKILL.md
 
@@ -57,6 +58,9 @@ metadata:                          # mọi khóa ngoài spec để ở đây, gi
 - Khuôn đầu ra cụ thể (template) thay cho mô tả định dạng bằng lời.
 - Việc nhiều bước: checklist; việc có thể hỏng: vòng validate (làm → chạy validator → sửa → chạy lại); thao tác hàng loạt/phá hủy: plan → validate với nguồn chuẩn → execute.
 - Giải thích lý do ("vì…") thay vì viết in hoa `BẮT BUỘC`/`TUYỆT ĐỐI`.
+- Skill kỷ luật (bước agent hay bỏ khi vội: chạy test, tìm nguyên nhân gốc, hỏi trước khi xóa) thêm bảng **Red Flags**: cột trái là ý nghĩ agent dùng để đi tắt ("sửa nhỏ, khỏi test"), cột phải là lý do nó sai. Lấy câu từ lần agent thật sự đi tắt (transcript, lần người dùng sửa), không tự nghĩ ra.
+- Ngoại lệ viết thành điều kiện riêng, quan sát được ("Nếu diff chỉ đổi file `.md` thì…"), không viết "đừng X trừ khi cần": câu "trừ khi" cho agent cớ tự cho rằng mình đang ở trường hợp ngoại lệ.
+- Chọn hình thức theo kiểu lỗi: agent bỏ bước → cấm + Red Flags; ra sai khuôn → template mẫu; quên trường → ô bắt buộc trong template; làm sai theo điều kiện → điều kiện kiểm được.
 
 ## Script trong `scripts/`
 
@@ -87,7 +91,14 @@ metadata:                          # mọi khóa ngoài spec để ở đây, gi
 [{"query": "...", "should_trigger": true}, {"query": "...", "should_trigger": false}]
 ```
 
-Chạy mỗi case có skill và không có skill (hoặc bản cũ) để so. Đo và tối ưu tỉ lệ kích hoạt của description → dùng `anthropic-skills:skill-creator` (tự chia train/validation, chạy lặp).
+Chạy mỗi case có skill và không có skill (hoặc bản cũ) để so.
+
+**Pressure test cho skill kỷ luật** (skill yêu cầu agent làm việc nó hay bỏ):
+1. Viết 2–3 tình huống có áp lực: gấp ("khách đang chờ, sửa nhanh"), mệt (đã sửa 2 lần chưa được), mồi ("chắc chỉ là typo thôi").
+2. **RED:** giao tình huống cho subagent mới *không* có skill; ghi nguyên văn lý do nó dùng để bỏ bước.
+3. **GREEN:** viết/sửa skill nhắm đúng các lý do đó (thường vào bảng Red Flags).
+4. **REFACTOR:** chạy lại với skill; lý do mới nào lọt qua thì vá và chạy lại. Mỗi biến thể chạy ≥ 3 lần, vì một lần pass có thể là may.
+Ghi tình huống vào `<skill-dir>/evals/evals.json` để lần sửa skill sau chạy lại được. Đo và tối ưu tỉ lệ kích hoạt của description → dùng `anthropic-skills:skill-creator` (tự chia train/validation, chạy lặp).
 
 ## Đăng ký Unit ID
 
