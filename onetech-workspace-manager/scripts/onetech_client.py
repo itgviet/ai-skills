@@ -10,11 +10,10 @@ import tempfile
 import time as _time
 
 
-def _store_write(data: dict) -> None:
-    """Write tasks_store.json in one step (temp file + replace): a plain open("w") truncates first, and a reader in that
-    window (the sync below, the dashboard) saw an empty file. Retries while another process holds the file (Windows)."""
-    STORE_FILE.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(prefix=STORE_FILE.name + ".", suffix=".tmp", dir=str(STORE_FILE.parent))
+def _json_write(path: Path, data: dict) -> None:
+    """Write JSON atomically (temp file + replace) with Windows lock retries."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix=path.name + ".", suffix=".tmp", dir=str(path.parent))
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, indent=2)
@@ -22,7 +21,7 @@ def _store_write(data: dict) -> None:
             os.fsync(f.fileno())
         for i in range(60):
             try:
-                os.replace(tmp, STORE_FILE)
+                os.replace(tmp, path)
                 return
             except PermissionError:
                 if i == 59:
@@ -31,6 +30,12 @@ def _store_write(data: dict) -> None:
     finally:
         if os.path.exists(tmp):
             os.remove(tmp)
+
+
+def _store_write(data: dict) -> None:
+    """Write tasks_store.json in one step (temp file + replace): a plain open("w") truncates first, and a reader in that
+    window (the sync below, the dashboard) saw an empty file. Retries while another process holds the file (Windows)."""
+    _json_write(STORE_FILE, data)
 
 
 def _store_read() -> dict:
@@ -70,7 +75,23 @@ def _resolve_user_data_dir() -> Path:
 
 USER_DATA_DIR = _resolve_user_data_dir()
 STORE_FILE = PROJECT_ROOT / "data" / "tasks_store.json"
+SPRINTS_CACHE_FILE = PROJECT_ROOT / "data" / "sprints_cache.json"
 EVENTS_FILE = PROJECT_ROOT / "data" / "dashboard_events.jsonl"
+
+
+def _save_sprints_cache(project_id: int, sprints_raw: List[Dict[str, Any]]) -> None:
+    """Update sprints_cache.json for one project while keeping other projects' sprints intact."""
+    try:
+        cache: Dict[str, Any] = {}
+        if SPRINTS_CACHE_FILE.exists():
+            with open(SPRINTS_CACHE_FILE, "r", encoding="utf-8") as f:
+                loaded = json.load(f)
+                if isinstance(loaded, dict):
+                    cache = loaded
+        cache[str(project_id)] = sprints_raw
+        _json_write(SPRINTS_CACHE_FILE, cache)
+    except Exception as e:
+        print("[Warning] Could not update sprints_cache.json:", e)
 
 
 def event_origin() -> Dict[str, str]:
@@ -521,6 +542,8 @@ class OneTechClient:
                 tasks = []
             if not isinstance(sprints_raw, list):
                 sprints_raw = []
+            else:
+                _save_sprints_cache(project_id, sprints_raw)
             sprints = {s["id"]: s["name"] for s in sprints_raw if isinstance(s, dict) and "id" in s}
 
             members_raw = page.evaluate(f"() => fetch('/api/projects/{project_id}/members').then(r => r.json()).catch(() => [])")
