@@ -1,6 +1,6 @@
 ---
 name: onetech-workspace-manager
-description: "Dùng cho mọi thao tác trên OneTech Workspace (workspace.onetech.vn: dự án, sprint, task, bug, bình luận, timesheet, trạng thái workflow) và ITG Feedback Hub (plan.itgviet.com: ticket phản hồi khách của cafenhatsinh, issx, dtg...): tra task của tôi, xem/đổi trạng thái, bình luận, tạo task, liên kết ticket với task, xuất lịch sử làm việc. Dùng cả khi người dùng chỉ nhắc mã task (\"task 7972\"), mã ticket (\"CAFENHATSINH-584\"), \"sprint này còn gì\" hay \"khách báo lỗi gì\". Việc cá nhân không có trên OneTech → task-lifecycle-manager."
+description: "Dùng cho mọi thao tác trên OneTech Workspace (workspace.onetech.vn: dự án, sprint, task, bug, bình luận, timesheet, trạng thái workflow) và ITG Feedback Hub (plan.itgviet.com: ticket phản hồi khách của cafenhatsinh, issx, dtg...): tra task của tôi, xem/đổi trạng thái, bình luận, tạo task, liên kết ticket với task, xuất lịch sử làm việc, hoặc link/gắn session AI hiện tại với task (kể cả tự tìm task phù hợp cho phiên đang làm, hoặc nhiều phiên Claude/Antigravity cùng gắn một task). Dùng cả khi người dùng chỉ nhắc mã task (\"task 7972\"), mã ticket (\"CAFENHATSINH-584\"), \"link phiên này với task...\", \"tự tìm task cho session này\", \"sprint này còn gì\" hay \"khách báo lỗi gì\". Việc cá nhân không có trên OneTech → task-lifecycle-manager."
 compatibility: "Cần Python 3.11+ và Playwright Python với profile trình duyệt đã đăng nhập OneTech/Feedback Hub; cache nằm trong workspace ITGVietAssistant ($ITGVIET_HOME, mặc định D:\\ITGVietAssistant)."
 ---
 
@@ -274,3 +274,22 @@ python scripts/cli.py history --sources git,tickets
    - **Comment** thì ngược lại: render Markdown/text thuần, `add_comment` tự gỡ thẻ HTML (`_sanitize_markdown`). Không gửi HTML vào comment.
 3. **Không tự bịa nội dung (Zero Hallucination):** Chỉ trích xuất đúng mô tả, ảnh chụp và dữ liệu môi trường thực tế từ ticket khách gửi hoặc phản ánh của người dùng.
 4. **Phản hồi khách hàng (Comments trên Feedback Hub):** Dùng tiếng Việt lịch sự, rõ ràng, nêu bật giải pháp đã xử lý và hướng dẫn khách kiểm tra lại (UAT).
+
+---
+
+## 🔗 Link Session AI ↔ Task (Đa phiên Claude + Antigravity)
+
+Một task/ticket có thể gắn **đồng thời với nhiều session** (ví dụ 1 phiên Claude + 1 phiên Antigravity cùng làm `Scan2BIM`). Khi người dùng đứng trong **bất kỳ session nào** và nói *"link phiên này với task 8979"*, *"gắn ticket CAFENHATSINH-612"*, hoặc *"tự tìm task cho phiên này rồi link"*:
+
+1. **Xác định `sid` của phiên hiện tại:**
+   - **Antigravity**: lấy biến môi trường `$env:ANTIGRAVITY_CONVERSATION_ID` (backend tự chuẩn hóa `<uuid>` thành `agy-<uuid>`).
+   - **Claude Code**: dùng session ID hiện tại (hoặc mã `local_...` nếu có); nếu chưa rõ, tra phiên mới nhất trong `GET http://127.0.0.1:8989/api/fleet` khớp với `cwd` hiện tại.
+2. **Nếu người dùng đã nêu mã task hoặc mã ticket:**
+   - Gọi `POST http://127.0.0.1:8989/api/fleet/bind` với JSON `{"sid": "<sid>", "task": 8979}` (hoặc `"ticket": "CAFENHATSINH-612"`), hoặc dùng MCP `fleet_bind(session="<sid>", task=8979)`.
+   - Không ghi đè các phiên khác đang cùng gắn vào task đó; response trả về `linked_sessions` liệt kê toàn bộ các phiên (Claude, Antigravity…) đang gắn với task.
+3. **Nếu người dùng bảo "tự tìm task" / mô tả bằng chữ (vd *"tự tìm task Scan2BIM rồi link"*):**
+   - Gọi `POST http://127.0.0.1:8989/api/fleet/match-task` với JSON `{"sid": "<sid>", "query": "<mô tả hoặc chủ đề>", "cwd": "<cwd hiện tại>", "auto_bind": true}` (có thể kèm `branch`, `title`).
+   - Nếu `bound: true` → báo lại mã task đã gắn + danh sách `linked_sessions`.
+   - Nếu `bound: false` và có nhiều `candidates` gần điểm nhau → đưa top 3–5 task ứng viên để người dùng chọn 1 mã rồi gọi `/api/fleet/bind`.
+4. **Xem các phiên đang cùng làm một task:**
+   - `GET http://127.0.0.1:8989/api/fleet/task-sessions?task=<id>` (hoặc `?ticket=<mã>`).
