@@ -1,0 +1,22 @@
+[
+  {"query": "dùng Google Flow tạo giúp tôi một video quảng cáo sản phẩm", "should_trigger": true},
+  {"query": "tạo video bằng Flow từ ảnh này", "should_trigger": true},
+  {"query": "render clip 16:9 trên labs.google/fx/tools/flow", "should_trigger": true},
+  {"query": "dùng Flow làm video intro cho app mới", "should_trigger": true},
+  {"query": "chạy Google Flow với start frame và end frame", "should_trigger": true},
+  {"query": "tạo clip 5s 9:16 bằng Omni 1.2 Flash trên Flow", "should_trigger": true},
+  {"query": "render video AI bằng Veo 3.1 trên Google Flow", "should_trigger": true},
+  {"query": "gọi skill Flow từ session khác để xuất mp4", "should_trigger": true},
+  {"query": "generate a short mp4 clip with Google Flow", "should_trigger": true},
+  {"query": "tạo video độc lập bằng Google Flow không qua VideoStudio", "should_trigger": true},
+  {"query": "làm video hướng dẫn sử dụng app có web editor và timeline", "should_trigger": false},
+  {"query": "mở web edit video để làm mờ vùng nhạy cảm", "should_trigger": false},
+  {"query": "vẽ sơ đồ kiến trúc hệ thống AWS", "should_trigger": false},
+  {"query": "tạo ảnh icon app và sprite nhân vật game", "should_trigger": false},
+  {"query": "làm trang hướng dẫn sử dụng HTML cho khách hàng", "should_trigger": false},
+  {"query": "tạo file lô chuyển lương Vietcombank", "should_trigger": false},
+  {"query": "dịch file strings sang tiếng Nhật", "should_trigger": false},
+  {"query": "review code PR trước khi merge", "should_trigger": false},
+  {"query": "tạo skill mới đóng gói quy trình này", "should_trigger": false},
+  {"query": "kiểm tra chính sách Google Play trước khi publish", "should_trigger": false}
+]
