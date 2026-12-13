@@ -1,0 +1,14 @@
+[
+  {"query": "làm video hướng dẫn sử dụng cho app insightScanX", "should_trigger": true},
+  {"query": "mở web edit video để sửa cảnh S05 và lưu version", "should_trigger": true},
+  {"query": "dựng video demo sản phẩm có phụ đề và làm mờ email", "should_trigger": true},
+  {"query": "re-render lại cảnh S06 của video qs-roomplan rồi tạo v2", "should_trigger": true},
+  {"query": "tạo dự án video mới theo quy trình G0 đến G5", "should_trigger": true},
+  {"query": "rollback video về bản v1 trước đó", "should_trigger": true},
+  {"query": "làm trang hướng dẫn sử dụng HTML có ảnh chụp màn hình và ghim số", "should_trigger": false},
+  {"query": "vẽ sơ đồ kiến trúc AWS cho hệ thống", "should_trigger": false},
+  {"query": "tạo icon app và banner cho Google Play Store", "should_trigger": false},
+  {"query": "dịch file strings.json sang tiếng Nhật", "should_trigger": false},
+  {"query": "viết tài liệu kỹ thuật kiến trúc hệ thống cho dev mới", "should_trigger": false},
+  {"query": "tạo skill mới đóng gói quy trình deploy", "should_trigger": false}
+]

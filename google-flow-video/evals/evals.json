@@ -1,0 +1,26 @@
+{
+  "skill_name": "google-flow-video",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Dùng Google Flow tạo giúp tôi 1 video 16:9 dài 5s giới thiệu cốc cà phê buổi sáng lưu ra D:\\tmp\\coffee.mp4",
+      "expected_output": "Chạy scripts/flow_generate.py với --aspect 16:9 --length 5 --output D:\\tmp\\coffee.mp4 và trả về JSON có ok=true, output, bytes.",
+      "files": [],
+      "assertions": [
+        "Kích hoạt skill google-flow-video",
+        "Chạy scripts/flow_generate.py với --aspect 16:9",
+        "Không chỉnh sửa dữ liệu trong D:\\VideoStudio\\episodes"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Kiểm tra dry-run tạo clip 9:16 từ ảnh D:\\assets\\hero.png bằng Google Flow",
+      "expected_output": "Chạy scripts/flow_generate.py --start-frame D:\\assets\\hero.png --aspect 9:16 --dry-run",
+      "files": [],
+      "assertions": [
+        "Truyền --start-frame và --dry-run",
+        "Không mở trình duyệt khi dry-run"
+      ]
+    }
+  ]
+}

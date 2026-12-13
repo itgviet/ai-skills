@@ -1,0 +1,25 @@
+{
+  "skill_name": "video-studio",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Khởi tạo một dự án video hướng dẫn mới cho app ScanX tại D:\\Projects\\ScanX\\videos và mở Web Editor để chỉnh sửa.",
+      "expected_output": "Chạy init_video_project.py tạo cấu trúc src/, clips/, gates/G0..G5, versions/ và khởi chạy studio_server.py.",
+      "files": [],
+      "assertions": [
+        "Thư mục src/edit, gates/G5-final và versions được tạo",
+        "Web Studio server phản hồi HTTP 200 tại /api/videos"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Mở Web Editor cho D:\\Projects\\NCISSX\\tutorial-videos, chỉnh sửa cảnh S05 của qs-roomplan và lưu version v1.",
+      "expected_output": "Web Editor hiển thị danh sách cảnh của qs-roomplan, cho phép sửa YAML/blur/telop và lưu snapshot v1 vào versions/qs-roomplan/v1/.",
+      "files": [],
+      "assertions": [
+        "API /api/video?id=qs-roomplan trả về đủ 12 cảnh",
+        "Commit version tạo được thư mục versions/qs-roomplan/v1 với meta.json và edit.yaml"
+      ]
+    }
+  ]
+}
