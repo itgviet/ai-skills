@@ -30,6 +30,8 @@ Quy trình cho thay đổi lớn: tính năng/màn hình/module mới, thay đ�
 | DB & schema | Không đổi | Có migration |
 | API | Giữ nguyên | API mới hoặc breaking |
 
+**Mức giữa — spec gọn:** việc khoảng 5–10 file, một module, không migration, không breaking API (ví dụ thêm một bộ lọc, một màn hình phụ dùng lại dữ liệu có sẵn) → chỉ viết **một** file `docs/specs/<app_id>/<topic>.spec.md` gồm: Mục tiêu (1–2 câu) · Ngoài phạm vi · AC Given-When-Then · Ràng buộc chung · Bảng task (scope lock + Interfaces) · Ma trận AC → test. Vẫn qua Gate 1 và cổng kiểm thử như bản đầy đủ; bỏ `design.md` riêng và Builder check. Trong lúc làm phát sinh migration, API mới hoặc vượt ~10 file → dừng, nâng lên bộ 3 file đầy đủ. Vì sao: không có mức này thì việc tầm trung hay bị nhét vào quick-fix rồi vượt scope.
+
 Thao tác chạm dữ liệu thật, deploy production, auth hoặc thanh toán → chạy `production-safety-guardrail` trước.
 
 ## Phần A — Tạo đặc tả
@@ -70,6 +72,13 @@ Khi chạy nhiều task trong một phiên dài (hoặc giao cho subagent):
 - **Sổ tiến độ** `docs/specs/<app_id>/progress.md` (thêm vào `.gitignore` nếu dự án không muốn commit): dòng đầu ghi đường dẫn `tasks.md`, mỗi task một dòng `T-xx · BASE · trạng thái · commit`. Ngữ cảnh bị nén hoặc mở phiên mới thì đọc file này trước, vì không có nó agent hay làm lại task đã xong.
 - **Quyết định thay vì dừng:** chỗ mơ hồ nhỏ trong task thì tự quyết và ghi vào sổ `Quyết định: <gì> — <vì sao> — <giá nếu sai>`. Chỉ dừng hỏi khi việc không hoàn tác được, chạm bảo mật/dữ liệu thật, tác động ra ngoài (push, deploy, gửi tin), hoặc spec sai tới mức không làm tiếp được.
 - **Subagent làm task:** đưa nó phần đầu `tasks.md` (ràng buộc chung) + đúng task của nó, không dán lịch sử các task trước. Nhận kết quả thì đọc diff và chạy lại test, không tin báo cáo.
+- **Chọn model theo vai trò (RULE-PERF-001), luôn ghi rõ `model` khi gọi subagent** — bỏ trống thì nó dùng model của phiên chính, thường là model đắt nhất:
+  | Vai trò | Model |
+  | :--- | :--- |
+  | Tìm kiếm, đọc file/trang web, tóm tắt, việc theo khuôn (đổi tên hàng loạt, thêm i18n key) | rẻ nhất (`haiku`) |
+  | Làm một task đã có spec rõ, viết test | trung bình (`sonnet`) |
+  | Builder check, review cuối cả nhánh, bug khó nhiều tầng | mạnh nhất (kế thừa phiên chính) |
+  Task fail 2 lần ở model rẻ → nâng một bậc thay vì chạy lại y nguyên.
 
 ### Giai đoạn 5: Tự audit trước khi báo cáo
 - [ ] Đáp ứng đủ FR, NFR, AC trong `requirements.md`.

@@ -49,7 +49,7 @@ Thao tác xóa/sửa dữ liệu thật, deploy production, auth, thanh toán �
 - Ghi ra 3 dòng: **Hiện tượng** · **Nguyên nhân gốc** (file:dòng, hàm) · **Rủi ro lan** (module nào khác bị ảnh hưởng).
 - Lỗi đi qua nhiều tầng (UI → API → DB, app → service): gắn log tạm ở **mỗi ranh giới** (dữ liệu vào, dữ liệu ra), chạy **một lần** rồi đọc xem tầng nào sai, thay vì đoán tầng rồi sửa. Gỡ hết log tạm trước khi kết thúc Phase 3.
 - Thử **một giả thuyết mỗi lần**, viết ra trước: "Nguyên nhân là X vì Y", kiểm bằng thay đổi nhỏ nhất. Sửa nhiều chỗ một lúc thì không biết chỗ nào có tác dụng.
-- **Dừng sau 3 lần sửa thất bại:** lần sửa thứ 3 vẫn không hết lỗi, hoặc mỗi lần sửa lại lòi lỗi mới ở chỗ khác → không thử lần 4. Báo người dùng các giả thuyết đã thử, bằng chứng, và nghi vấn về thiết kế/kiến trúc, rồi chờ quyết định. Người dùng nói "đừng đoán nữa", "sao vẫn thế" cũng là tín hiệu dừng như vậy.
+- **Dừng sau 3 lần sửa thất bại:** lần sửa thứ 3 vẫn không hết lỗi, hoặc mỗi lần sửa lại lòi lỗi mới ở chỗ khác → không thử lần 4. Báo người dùng các giả thuyết đã thử, bằng chứng, và nghi vấn về thiết kế/kiến trúc, rồi chờ quyết định. Người dùng nói "đừng đoán nữa", "sao vẫn thế" cũng là tín hiệu dừng như vậy. Lần sửa hỏng **của người khác** trước đó cũng tính: được giao "thử cách thứ 3" thì không thử theo hướng cũ, mà tái hiện bằng số liệu và tìm nguyên nhân gốc trước, rồi giải thích vì sao các lần trước không ăn.
 
 ### Phase 3 — Sửa code
 - Minimal diff: chỉ sửa dòng cần để xử lý nguyên nhân gốc.
@@ -83,13 +83,14 @@ Phát hiện stack và chạy lệnh tương ứng; Swarm thì chạy song song 
 
 Tác vụ có UI/Mobile/Integration: viết thêm hướng dẫn kiểm thử thủ công (môi trường, các bước đánh số, kỳ vọng từng bước, ca ngoại lệ) trong báo cáo.
 
-Sửa bug mà có test: chứng minh test bắt được lỗi — test pass → tạm revert phần sửa → test phải FAIL → khôi phục → pass. Test vẫn pass khi đã revert là test không kiểm gì.
+Sửa bug mà có test: chứng minh test bắt được lỗi bằng **một trong hai** cách — (a) viết test trước, chạy thấy FAIL đúng lỗi, rồi mới sửa (nhanh nhất); hoặc (b) sửa xong → tạm revert phần sửa (`git stash push <file>`) → test phải FAIL → khôi phục → pass. Test chưa từng FAIL trên code cũ là test không kiểm gì.
 
 ### Red Flags — thấy mình nghĩ vậy thì dừng lại
 
 | Ý nghĩ | Thực tế |
 | :--- | :--- |
 | "Sửa nhỏ thôi, khỏi chạy build/test" | Lỗi nhỏ ở chỗ chung (format tiền, util, CSS dùng chung) lan khắp app; lệnh chạy mất vài phút. |
+| "Khách đang chờ, lỗi đã rõ từ đọc code — khỏi chạy test trước, khỏi kiểm test bắt lỗi" (lý do thật của agent khi bị giục, pressure test 13/12) | Viết test trước và thấy nó FAIL tốn vài giây và *là* cách nhanh nhất chứng minh đã sửa đúng; khách giục không đổi được rủi ro sửa sai hàm tiền. |
 | "Chắc là do X, sửa thử xem" | Chưa có bằng chứng ở Phase 2 thì đây là đoán; ghi giả thuyết và kiểm trước. |
 | "Thêm try-catch / giá trị mặc định cho chắc" | Đang che hiện tượng, nguyên nhân gốc vẫn còn (RULE-ENG-001). |
 | "Thử thêm một cách nữa" (đã hỏng ≥ 2 lần) | Xem điểm dừng 3 lần ở Phase 2. |
